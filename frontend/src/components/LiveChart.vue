@@ -1,0 +1,188 @@
+<template>
+  <div ref="chartRef" class="live-chart"></div>
+</template>
+
+<script setup>
+import { ref, watch, onMounted, onUnmounted, computed } from 'vue'
+import * as echarts from 'echarts'
+
+const props = defineProps({
+  data: { type: Array, default: () => [] },
+  type: { type: String, default: 'line' }, // line, bar, pie
+  xKey: { type: String, default: '' },
+  yKey: { type: String, default: '' },
+  color: { type: String, default: '#58a6ff' },
+  yLabel: { type: String, default: '' },
+  unit: { type: String, default: '' },
+})
+
+const chartRef = ref(null)
+let chart = null
+
+const statusColors = {
+  '2': '#3fb950',
+  '3': '#58a6ff',
+  '4': '#d29922',
+  '5': '#f85149',
+}
+
+const option = computed(() => {
+  if (props.type === 'pie') {
+    return buildPieOption()
+  }
+  if (props.type === 'bar') {
+    return buildBarOption()
+  }
+  return buildLineOption()
+})
+
+function buildLineOption() {
+  const xData = props.data.map(d => d[props.xKey]?.toFixed?.(1) ?? d[props.xKey])
+  const yData = props.data.map(d => d[props.yKey])
+
+  return {
+    grid: { top: 10, right: 16, bottom: 28, left: 50 },
+    xAxis: {
+      type: 'category',
+      data: xData,
+      axisLabel: { color: '#484f58', fontSize: 10 },
+      axisLine: { lineStyle: { color: '#30363d' } },
+      splitLine: { show: false },
+    },
+    yAxis: {
+      type: 'value',
+      name: props.yLabel,
+      nameTextStyle: { color: '#484f58', fontSize: 10 },
+      axisLabel: { color: '#484f58', fontSize: 10 },
+      axisLine: { show: false },
+      splitLine: { lineStyle: { color: '#21262d' } },
+    },
+    series: [{
+      type: 'line',
+      data: yData,
+      smooth: true,
+      showSymbol: false,
+      lineStyle: { color: props.color, width: 2 },
+      areaStyle: {
+        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          { offset: 0, color: props.color + '40' },
+          { offset: 1, color: props.color + '05' },
+        ]),
+      },
+    }],
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: '#161b22',
+      borderColor: '#30363d',
+      textStyle: { color: '#e1e4e8', fontSize: 12 },
+      formatter: (params) => {
+        const p = params[0]
+        const val = typeof p.value === 'number' ? p.value.toFixed(2) : p.value
+        const name = props.yLabel || p.seriesName
+        return `${p.name}<br/>${p.marker}${name}: <b>${val}</b>${props.unit}`
+      },
+    },
+    animation: false,
+  }
+}
+
+function buildBarOption() {
+  const xData = props.data.map(d => d[props.xKey])
+  const yData = props.data.map(d => d[props.yKey])
+
+  return {
+    grid: { top: 10, right: 16, bottom: 28, left: 50 },
+    xAxis: {
+      type: 'category',
+      data: xData,
+      axisLabel: { color: '#8b949e', fontSize: 10 },
+      axisLine: { lineStyle: { color: '#30363d' } },
+    },
+    yAxis: {
+      type: 'value',
+      axisLabel: { color: '#484f58', fontSize: 10 },
+      axisLine: { show: false },
+      splitLine: { lineStyle: { color: '#21262d' } },
+    },
+    series: [{
+      type: 'bar',
+      data: yData,
+      itemStyle: { color: props.color, borderRadius: [4, 4, 0, 0] },
+      barMaxWidth: 40,
+    }],
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: '#161b22',
+      borderColor: '#30363d',
+      textStyle: { color: '#e1e4e8', fontSize: 12 },
+    },
+    animation: false,
+  }
+}
+
+function buildPieOption() {
+  const pieData = props.data.map(d => ({
+    name: d.statusCode === 0 ? '超时/网络错误' : String(d.statusCode),
+    value: d.count,
+    itemStyle: {
+      color: d.statusCode === 0 ? '#f85149' : (statusColors[String(d.statusCode)[0]] || '#8b949e'),
+    },
+  }))
+
+  return {
+    series: [{
+      type: 'pie',
+      radius: ['45%', '70%'],
+      center: ['50%', '55%'],
+      data: pieData,
+      label: {
+        color: '#8b949e',
+        fontSize: 11,
+        formatter: '{b}: {c}',
+      },
+    }],
+    tooltip: {
+      backgroundColor: '#161b22',
+      borderColor: '#30363d',
+      textStyle: { color: '#e1e4e8', fontSize: 12 },
+    },
+    animation: false,
+  }
+}
+
+onMounted(() => {
+  if (chartRef.value) {
+    chart = echarts.init(chartRef.value, null, { renderer: 'canvas' })
+    chart.setOption(option.value)
+  }
+})
+
+watch(option, (newOpt) => {
+  if (chart) {
+    chart.setOption(newOpt, { notMerge: false })
+  }
+}, { deep: true })
+
+let resizeObserver = null
+
+onMounted(() => {
+  if (chartRef.value) {
+    resizeObserver = new ResizeObserver(() => {
+      chart?.resize()
+    })
+    resizeObserver.observe(chartRef.value)
+  }
+})
+
+onUnmounted(() => {
+  resizeObserver?.disconnect()
+  chart?.dispose()
+})
+</script>
+
+<style scoped>
+.live-chart {
+  width: 100%;
+  height: 200px;
+}
+</style>
