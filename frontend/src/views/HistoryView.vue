@@ -366,15 +366,18 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-height: 100%;
 }
 
 .empty-state {
+  flex: 1;
+  min-height: 300px;
   text-align: center;
-  padding: 80px 0;
   color: #484f58;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 12px;
 }
 
