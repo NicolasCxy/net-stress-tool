@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Performance Tool - Config Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-primary-fixed": "#001c38",
+                        "inverse-on-surface": "#2d3136",
+                        "on-tertiary-container": "#4f3400",
+                        "on-tertiary-fixed": "#281800",
+                        "surface-container-low": "#181c21",
+                        "on-secondary-container": "#b0b5be",
+                        "surface-container-high": "#272a30",
+                        "on-surface-variant": "#c0c7d4",
+                        "outline": "#8b919d",
+                        "background": "#101419",
+                        "error-container": "#93000a",
+                        "on-surface": "#e0e2ea",
+                        "tertiary-container": "#da9600",
+                        "inverse-surface": "#e0e2ea",
+                        "on-primary-fixed-variant": "#004882",
+                        "tertiary-fixed-dim": "#ffba42",
+                        "surface-container-lowest": "#0b0e14",
+                        "on-secondary-fixed-variant": "#41474f",
+                        "secondary-fixed": "#dde3ec",
+                        "primary-fixed-dim": "#a2c9ff",
+                        "error": "#ffb4ab",
+                        "surface-variant": "#32353b",
+                        "surface-container-highest": "#32353b",
+                        "surface-dim": "#101419",
+                        "secondary": "#c1c7d0",
+                        "on-secondary-fixed": "#161c23",
+                        "secondary-container": "#41474f",
+                        "primary": "#a2c9ff",
+                        "surface": "#101419",
+                        "primary-container": "#58a6ff",
+                        "on-tertiary": "#432c00",
+                        "tertiary-fixed": "#ffddaf",
+                        "primary-fixed": "#d3e4ff",
+                        "secondary-fixed-dim": "#c1c7d0",
+                        "on-tertiary-fixed-variant": "#614000",
+                        "inverse-primary": "#0060aa",
+                        "on-primary": "#00315c",
+                        "surface-bright": "#36393f",
+                        "on-background": "#e0e2ea",
+                        "tertiary": "#ffba42",
+                        "surface-tint": "#a2c9ff",
+                        "outline-variant": "#414752",
+                        "surface-container": "#1c2025",
+                        "on-primary-container": "#003a6b",
+                        "on-error": "#690005",
+                        "on-secondary": "#2b3138",
+                        "on-error-container": "#ffdad6",
+                        "success": "#3fb950",
+                        "danger": "#f85149"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f1117; }
+        .mono-font { font-family: 'JetBrains Mono', monospace; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #32353b; border-radius: 10px; }
+        .tab-active { border-bottom: 2px solid #a2c9ff; color: #a2c9ff; }
+        .card-bg { background-color: #161b22; }
+    </style>
+</head>
+<body class="text-on-surface">
+<div class="flex h-screen overflow-hidden">
+<!-- Sidebar Navigation (Shared Component Integration) -->
+<aside class="w-64 flex-shrink-0 bg-[#0f1924] flex flex-col border-r border-outline-variant">
+<div class="p-6">
+<h1 class="text-white text-base font-medium leading-normal">Performance Tool</h1>
+<p class="text-[#8dabce] text-sm font-normal leading-normal">Config Center</p>
+</div>
+<nav class="flex-1 px-3 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 text-white hover:bg-surface-container-high rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined">swap_driving_apps_wheel</span>
+<span class="text-sm font-medium">概览</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-white bg-[#20344b] rounded-lg" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">redeem</span>
+<span class="text-sm font-medium">压测配置</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-white hover:bg-surface-container-high rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined">list</span>
+<span class="text-sm font-medium">任务列表</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-white hover:bg-surface-container-high rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined">flashlight_on</span>
+<span class="text-sm font-medium">数据报告</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-white hover:bg-surface-container-high rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span class="text-sm font-medium">设置</span>
+</a>
+</nav>
+</aside>
+<!-- Main Content -->
+<main class="flex-1 flex flex-col min-w-0 bg-background overflow-hidden relative">
+<!-- Header -->
+<header class="h-16 flex items-center justify-between px-8 border-b border-outline-variant bg-surface">
+<div class="flex items-center gap-4">
+<div class="size-6 text-primary">
+<svg fill="none" viewbox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+<path d="M24 45.8096C19.6865 45.8096 15.4698 44.5305 11.8832 42.134C8.29667 39.7376 5.50128 36.3314 3.85056 32.3462C2.19985 28.361 1.76794 23.9758 2.60947 19.7452C3.451 15.5145 5.52816 11.6284 8.57829 8.5783C11.6284 5.52817 15.5145 3.45101 19.7452 2.60948C23.9758 1.76795 28.361 2.19986 32.3462 3.85057C36.3314 5.50129 39.7376 8.29668 42.134 11.8833C44.5305 15.4698 45.8096 19.6865 45.8096 24L24 24L24 45.8096Z" fill="currentColor"></path>
+</svg>
+</div>
+<h2 class="text-white text-lg font-bold">HTTP 请求配置</h2>
+</div>
+<div class="flex items-center gap-4">
+<button class="p-2 text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-colors">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="p-2 text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-colors">
+<span class="material-symbols-outlined">account_circle</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-cover bg-center border border-outline-variant" data-alt="A futuristic digital avatar portrait for a system administrator, rendered in a sleek tech-focused aesthetic with neon blue lighting highlights and a dark workspace background. The style is professional, high-fidelity, and integrates seamlessly with a dark mode interface." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAuE5ZxlnEDUEcOY_ZA23IQKTToIVOQjBRugAbvMxw7_H11iYx_F4UGK47UWyu4YSiMRdFhyIp-wJGPMUAeUk5-mniVQKdEPbMl4qZ79_KkyXEZG45aCah_bGAjyQVbp2heoGtZvngyMAhHud4yq4xbKTm9IeGLICS4JbuFYBEnEspFEy-ML-J5TGhodLctFDDzsckvOd3mGMDznViQETOom91IPKoYT3OJdRgjdM80oYmGVLZ88z7W')"></div>
+</div>
+</header>
+<!-- Configuration Body -->
+<div class="flex-1 overflow-y-auto custom-scrollbar p-8 pb-32">
+<div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8">
+<!-- Left Column: HTTP Configuration -->
+<section class="card-bg rounded-lg border border-outline-variant overflow-hidden flex flex-col shadow-xl">
+<div class="px-6 py-4 border-b border-outline-variant flex items-center justify-between bg-surface-container">
+<h3 class="font-bold text-primary flex items-center gap-2">
+<span class="material-symbols-outlined">http</span>
+                            HTTP 请求配置
+                        </h3>
+</div>
+<div class="p-6 space-y-6">
+<!-- cURL Import -->
+<div class="space-y-2">
+<label class="text-sm font-semibold text-on-surface-variant">cURL Import</label>
+<div class="flex gap-2">
+<textarea class="flex-1 h-20 bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-sm mono-font focus:ring-1 focus:ring-primary focus:outline-none transition-all placeholder:text-outline" placeholder="curl -X POST https://api.example.com/v1/resource..."></textarea>
+<button class="px-4 bg-secondary-container hover:bg-surface-variant text-white rounded-lg text-sm font-medium transition-colors">解析</button>
+</div>
+</div>
+<!-- Request Line -->
+<div class="space-y-2">
+<label class="text-sm font-semibold text-on-surface-variant">请求地址</label>
+<div class="flex gap-2">
+<select class="w-[100px] bg-surface-container-lowest border border-outline-variant rounded-lg px-2 text-sm focus:ring-1 focus:ring-primary focus:outline-none">
+<option>GET</option>
+<option>POST</option>
+<option>PUT</option>
+<option>DELETE</option>
+<option>PATCH</option>
+</select>
+<input class="flex-1 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 h-11 text-sm focus:ring-1 focus:ring-primary focus:outline-none" placeholder="https://" type="text"/>
+</div>
+</div>
+<!-- Headers -->
+<div class="space-y-2">
+<label class="text-sm font-semibold text-on-surface-variant">请求头 (Headers)</label>
+<div class="space-y-2" id="headers-container">
+<div class="flex gap-2 items-center">
+<input class="flex-1 bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm" type="text" value="Content-Type"/>
+<input class="flex-1 bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm" type="text" value="application/json"/>
+<button class="p-2 text-outline hover:text-danger"><span class="material-symbols-outlined text-sm">close</span></button>
+</div>
+<div class="flex gap-2 items-center">
+<input class="flex-1 bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm" placeholder="Key" type="text"/>
+<input class="flex-1 bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm" placeholder="Value" type="text"/>
+<button class="p-2 text-outline hover:text-danger"><span class="material-symbols-outlined text-sm">close</span></button>
+</div>
+</div>
+<button class="mt-2 text-xs text-primary flex items-center gap-1 hover:underline">
+<span class="material-symbols-outlined text-xs">add</span> 添加请求头
+                            </button>
+</div>
+<!-- Body -->
+<div class="space-y-2">
+<label class="text-sm font-semibold text-on-surface-variant">请求主体 (Body)</label>
+<textarea class="w-full h-32 bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-sm mono-font focus:ring-1 focus:ring-primary focus:outline-none" placeholder='{ "id": 1, "status": "active" }'></textarea>
+</div>
+<!-- Timeout & TLS -->
+<div class="grid grid-cols-2 gap-4 pt-4 border-t border-outline-variant">
+<div class="space-y-2">
+<label class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">连接超时 (s)</label>
+<input class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm" type="number" value="10"/>
+</div>
+<div class="space-y-2">
+<label class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">总超时 (s)</label>
+<input class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm" type="number" value="30"/>
+</div>
+<div class="col-span-2 flex items-center gap-2 pt-2">
+<input class="w-4 h-4 rounded border-outline-variant bg-surface-container-lowest text-primary focus:ring-primary" type="checkbox"/>
+<label class="text-sm text-on-surface">忽略 TLS 验证</label>
+</div>
+</div>
+</div>
+</section>
+<!-- Right Column: Performance Mode -->
+<section class="card-bg rounded-lg border border-outline-variant overflow-hidden flex flex-col shadow-xl">
+<div class="px-6 py-4 border-b border-outline-variant bg-surface-container">
+<h3 class="font-bold text-tertiary flex items-center gap-2">
+<span class="material-symbols-outlined">speed</span>
+                            压测模式
+                        </h3>
+</div>
+<div class="p-6 flex flex-col h-full">
+<!-- Mode Tabs -->
+<div class="flex border-b border-outline-variant mb-8 overflow-x-auto no-scrollbar">
+<button class="px-4 py-3 text-sm font-medium whitespace-nowrap hover:text-primary transition-colors">固定请求数</button>
+<button class="px-4 py-3 text-sm font-medium whitespace-nowrap tab-active">固定时长</button>
+<button class="px-4 py-3 text-sm font-medium whitespace-nowrap hover:text-primary transition-colors">阶梯加压</button>
+<button class="px-4 py-3 text-sm font-medium whitespace-nowrap hover:text-primary transition-colors">恒定 QPS</button>
+</div>
+<!-- Dynamic Form: Fixed Duration -->
+<div class="space-y-8 flex-1">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<div class="space-y-2">
+<label class="text-sm font-semibold text-on-surface-variant">并发数 (Concurrency)</label>
+<div class="relative">
+<input class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg pl-10 pr-4 h-12 text-sm focus:ring-1 focus:ring-primary" type="number" value="10"/>
+<span class="material-symbols-outlined absolute left-3 top-3 text-outline text-sm">groups</span>
+</div>
+<p class="text-[11px] text-outline">同时发起请求的最大用户数量</p>
+</div>
+<div class="space-y-2">
+<label class="text-sm font-semibold text-on-surface-variant">持续时间 (Duration / s)</label>
+<div class="relative">
+<input class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg pl-10 pr-4 h-12 text-sm focus:ring-1 focus:ring-primary" type="number" value="60"/>
+<span class="material-symbols-outlined absolute left-3 top-3 text-outline text-sm">timer</span>
+</div>
+<p class="text-[11px] text-outline">测试任务执行的总秒数</p>
+</div>
+</div>
+<!-- Visualization Placeholder -->
+<div class="mt-4 p-4 rounded-lg bg-surface-container-low border border-outline-variant/30 relative min-h-[200px] flex flex-col justify-center items-center">
+<div class="absolute inset-0 opacity-10 pointer-events-none overflow-hidden">
+<div class="w-full h-full" style="background-image: linear-gradient(90deg, #a2c9ff 1px, transparent 1px), linear-gradient(#a2c9ff 1px, transparent 1px); background-size: 20px 20px;"></div>
+</div>
+<div class="text-center z-10">
+<span class="material-symbols-outlined text-4xl text-outline-variant mb-2">query_stats</span>
+<p class="text-sm text-outline">负载模型预览</p>
+<p class="text-xs text-outline-variant mt-1">此模式下将以恒定并发持续施压</p>
+</div>
+<!-- Micro-interaction script would animate a line here -->
+<canvas class="absolute bottom-4 left-4 right-4 h-24 pointer-events-none opacity-40" id="modeChart"></canvas>
+</div>
+</div>
+<!-- Mode Description -->
+<div class="mt-auto pt-6 border-t border-outline-variant">
+<div class="flex items-start gap-3 p-4 rounded-lg bg-surface-container-high/50">
+<span class="material-symbols-outlined text-primary mt-0.5">info</span>
+<div class="space-y-1">
+<h4 class="text-sm font-bold text-on-surface">固定时长模式说明</h4>
+<p class="text-xs text-outline leading-relaxed">
+                                        在该模式下，系统将保持指定的并发连接数，在设定的时间内不断发起请求。这通常用于测试系统在特定负载下的长期稳定性（Soak Testing）。
+                                    </p>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+</div>
+<!-- Sticky Bottom Bar -->
+<footer class="absolute bottom-0 left-0 right-0 h-20 bg-surface/80 backdrop-blur-md border-t border-outline-variant flex items-center justify-center gap-6 px-8 z-20">
+<button class="flex items-center justify-center gap-2 px-8 py-3 bg-success hover:bg-opacity-90 text-on-primary-fixed font-bold rounded-lg transition-all transform active:scale-95 shadow-lg shadow-success/20">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+                开始压测
+            </button>
+<button class="flex items-center justify-center gap-2 px-8 py-3 bg-danger hover:bg-opacity-90 text-white font-bold rounded-lg transition-all transform active:scale-95 shadow-lg shadow-danger/20">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">stop</span>
+                停止运行
+            </button>
+<div class="absolute right-8 flex items-center gap-2 text-outline text-xs">
+<span class="w-2 h-2 rounded-full bg-success animate-pulse"></span>
+                节点已就绪 (AWS-CN-NORTH-1)
+            </div>
+</footer>
+</main>
+</div>
+<script>
+    // Micro-interaction: Preview Chart for Load Mode
+    const canvas = document.getElementById('modeChart');
+    if (canvas) {
+        const ctx = canvas.getContext('2d');
+        const drawPreview = () => {
+            const w = canvas.width = canvas.offsetWidth * 2;
+            const h = canvas.height = canvas.offsetHeight * 2;
+            ctx.clearRect(0, 0, w, h);
+            ctx.strokeStyle = '#a2c9ff';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(0, h * 0.2);
+            ctx.lineTo(w, h * 0.2);
+            ctx.stroke();
+            
+            // Fill area
+            ctx.fillStyle = 'rgba(162, 201, 255, 0.1)';
+            ctx.lineTo(w, h);
+            ctx.lineTo(0, h);
+            ctx.closePath();
+            ctx.fill();
+        };
+        window.addEventListener('resize', drawPreview);
+        drawPreview();
+    }
+
+    // Interactive Tabs
+    document.querySelectorAll('button.whitespace-nowrap').forEach(tab => {
+        tab.addEventListener('click', function() {
+            document.querySelectorAll('button.whitespace-nowrap').forEach(t => t.classList.remove('tab-active', 'text-primary'));
+            this.classList.add('tab-active');
+        });
+    });
+</script>
+</body></html>

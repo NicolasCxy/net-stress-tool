@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Test Report: execution_8829 | Net Stress Tool</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "inverse-on-surface": "#2d3136",
+                        "secondary-fixed-dim": "#c1c7d0",
+                        "on-error-container": "#ffdad6",
+                        "secondary-container": "#41474f",
+                        "on-tertiary": "#432c00",
+                        "on-background": "#e0e2ea",
+                        "on-primary-fixed": "#001c38",
+                        "on-primary-container": "#003a6b",
+                        "surface-container-low": "#181c21",
+                        "on-tertiary-container": "#4f3400",
+                        "surface-container-high": "#272a30",
+                        "tertiary-fixed-dim": "#ffba42",
+                        "surface-container": "#1c2025",
+                        "primary-container": "#58a6ff",
+                        "tertiary-container": "#da9600",
+                        "primary-fixed-dim": "#a2c9ff",
+                        "surface-container-highest": "#32353b",
+                        "secondary-fixed": "#dde3ec",
+                        "on-tertiary-fixed": "#281800",
+                        "on-error": "#690005",
+                        "error": "#ffb4ab",
+                        "primary-fixed": "#d3e4ff",
+                        "outline": "#8b919d",
+                        "on-surface": "#e0e2ea",
+                        "surface": "#101419",
+                        "primary": "#a2c9ff",
+                        "inverse-surface": "#e0e2ea",
+                        "on-surface-variant": "#c0c7d4",
+                        "on-secondary": "#2b3138",
+                        "on-tertiary-fixed-variant": "#614000",
+                        "tertiary": "#ffba42",
+                        "surface-container-lowest": "#0b0e14",
+                        "outline-variant": "#414752",
+                        "inverse-primary": "#0060aa",
+                        "surface-bright": "#36393f",
+                        "on-secondary-fixed-variant": "#41474f",
+                        "surface-dim": "#101419",
+                        "surface-tint": "#a2c9ff",
+                        "on-primary": "#00315c",
+                        "secondary": "#c1c7d0",
+                        "tertiary-fixed": "#ffddaf",
+                        "on-secondary-fixed": "#161c23",
+                        "on-primary-fixed-variant": "#004882",
+                        "background": "#0f1117",
+                        "surface-variant": "#32353b",
+                        "on-secondary-container": "#b0b5be",
+                        "error-container": "#93000a",
+                        "card-bg": "#161b22",
+                        "border-color": "#30363d"
+                    },
+                    borderRadius: {
+                        "DEFAULT": "8px",
+                        "lg": "8px",
+                        "xl": "12px",
+                        "full": "9999px"
+                    },
+                    fontFamily: {
+                        "body-sm": ["Inter"],
+                        "label-bold": ["Inter"],
+                        "body-md": ["Inter"],
+                        "label-mono": ["JetBrains Mono"],
+                        "title-sm": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "headline-md": ["Inter"]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body {
+            background-color: #0f1117;
+            font-family: 'Inter', sans-serif;
+            color: #e0e2ea;
+        }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #30363d; border-radius: 10px; }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
+    </style>
+</head>
+<body class="flex min-h-screen overflow-hidden">
+<!-- Sidebar Navigation (Shared Component Integration) -->
+<aside class="w-64 border-r border-border-color bg-[#0f1924] flex flex-col">
+<div class="flex flex-col h-full p-4">
+<div class="flex flex-col mb-8 px-2">
+<h1 class="text-white text-base font-medium leading-normal">Net Stress Tool</h1>
+<p class="text-[#8dabce] text-sm font-normal leading-normal">Network Performance v2.4</p>
+</div>
+<nav class="flex flex-col gap-2 flex-grow">
+<div class="flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-surface-container rounded-lg">
+<div class="text-white" data-icon="Layout">
+<span class="material-symbols-outlined">dashboard</span>
+</div>
+<p class="text-white text-sm font-medium">Dashboard</p>
+</div>
+<div class="flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-surface-container rounded-lg">
+<div class="text-white" data-icon="Terminal">
+<span class="material-symbols-outlined">terminal</span>
+</div>
+<p class="text-white text-sm font-medium">Executions</p>
+</div>
+<!-- ACTIVE STATE: REPORT -->
+<div class="flex items-center gap-3 px-3 py-2 rounded-lg bg-primary-container text-on-primary-container">
+<div data-icon="FileText" data-weight="fill">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">description</span>
+</div>
+<p class="text-sm font-medium">Report</p>
+</div>
+<div class="flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-surface-container rounded-lg">
+<div class="text-white" data-icon="Gear">
+<span class="material-symbols-outlined">settings</span>
+</div>
+<p class="text-white text-sm font-medium">Settings</p>
+</div>
+<div class="flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-surface-container rounded-lg">
+<div class="text-white" data-icon="ChartLine">
+<span class="material-symbols-outlined">analytics</span>
+</div>
+<p class="text-white text-sm font-medium">Logs</p>
+</div>
+</nav>
+</div>
+</aside>
+<!-- Main Content -->
+<main class="flex-1 flex flex-col h-screen overflow-hidden">
+<!-- Header -->
+<header class="h-16 flex items-center justify-between px-8 border-b border-border-color bg-background">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">analytics</span>
+<h2 class="text-white text-xl font-bold tracking-tight">Test Report: execution_8829</h2>
+</div>
+<div class="flex gap-3">
+<button class="px-4 py-2 bg-surface-container-high border border-border-color text-on-surface text-sm font-medium rounded hover:bg-surface-variant transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-sm">download</span>
+                    Export CSV
+                </button>
+<button class="px-4 py-2 bg-surface-container-high border border-border-color text-on-surface text-sm font-medium rounded hover:bg-surface-variant transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-sm">code</span>
+                    Export JSON
+                </button>
+</div>
+</header>
+<!-- Content Area -->
+<div class="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-6">
+<!-- Summary Grid -->
+<section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+<!-- Request Stats Card -->
+<div class="bg-card-bg border border-border-color p-4 rounded-lg flex flex-col gap-3">
+<div class="flex items-center gap-2 text-primary">
+<span class="material-symbols-outlined text-lg">reorder</span>
+<h3 class="text-sm font-semibold uppercase tracking-wider text-on-surface-variant">Request Stats</h3>
+</div>
+<div class="space-y-1">
+<div class="flex justify-between items-center text-sm">
+<span class="text-[#8b949e] w-1/2">Total Requests</span>
+<span class="mono tabular-nums text-right text-white flex-1">1,250,000</span>
+</div>
+<div class="flex justify-between items-center text-sm">
+<span class="text-[#8b949e] w-1/2">Success</span>
+<span class="mono tabular-nums text-right text-[#3fb950] flex-1">1,248,500</span>
+</div>
+<div class="flex justify-between items-center text-sm">
+<span class="text-[#8b949e] w-1/2">Failed</span>
+<span class="mono tabular-nums text-right text-[#f85149] flex-1">1,500</span>
+</div>
+<div class="flex justify-between items-center text-sm">
+<span class="text-[#8b949e] w-1/2">Success Rate</span>
+<span class="mono tabular-nums text-right text-white flex-1">99.88%</span>
+</div>
+<div class="flex justify-between items-center text-sm">
+<span class="text-[#8b949e] w-1/2">Duration</span>
+<span class="mono tabular-nums text-right text-white flex-1">12m 45s</span>
+</div>
+</div>
+</div>
+<!-- Throughput Card -->
+<div class="bg-card-bg border border-border-color p-4 rounded-lg flex flex-col gap-3">
+<div class="flex items-center gap-2 text-primary">
+<span class="material-symbols-outlined text-lg">speed</span>
+<h3 class="text-sm font-semibold uppercase tracking-wider text-on-surface-variant">Throughput</h3>
+</div>
+<div class="space-y-1">
+<div class="flex justify-between items-center text-sm">
+<span class="text-[#8b949e] w-1/2">Avg QPS</span>
+<span class="mono tabular-nums text-right text-white flex-1">1,634.2</span>
+</div>
+<div class="flex justify-between items-center text-sm">
+<span class="text-[#8b949e] w-1/2">Total Transferred</span>
+<span class="mono tabular-nums text-right text-white flex-1">4.2 GB</span>
+</div>
+<div class="flex justify-between items-center text-sm">
+<span class="text-[#8b949e] w-1/2">Bytes/sec</span>
+<span class="mono tabular-nums text-right text-white flex-1">5.5 MB/s</span>
+</div>
+</div>
+</div>
+<!-- Latency Stats Card -->
+<div class="bg-card-bg border border-border-color p-4 rounded-lg flex flex-col gap-3">
+<div class="flex items-center gap-2 text-primary">
+<span class="material-symbols-outlined text-lg">timer</span>
+<h3 class="text-sm font-semibold uppercase tracking-wider text-on-surface-variant">Latency (ms)</h3>
+</div>
+<div class="space-y-1">
+<div class="flex justify-between items-center text-sm">
+<span class="text-[#8b949e] w-1/2">Min</span>
+<span class="mono tabular-nums text-right text-white flex-1">12</span>
+</div>
+<div class="flex justify-between items-center text-sm">
+<span class="text-[#8b949e] w-1/2">Max</span>
+<span class="mono tabular-nums text-right text-white flex-1">1,450</span>
+</div>
+<div class="flex justify-between items-center text-sm">
+<span class="text-[#8b949e] w-1/2">Avg</span>
+<span class="mono tabular-nums text-right text-white flex-1">84</span>
+</div>
+<div class="flex justify-between items-center text-sm">
+<span class="text-[#8b949e] w-1/2">P50</span>
+<span class="mono tabular-nums text-right text-white flex-1">42</span>
+</div>
+<div class="flex justify-between items-center text-sm">
+<span class="text-[#8b949e] w-1/2">P90</span>
+<span class="mono tabular-nums text-right text-white flex-1">156</span>
+</div>
+<div class="flex justify-between items-center text-sm">
+<span class="text-[#8b949e] w-1/2">P95</span>
+<span class="mono tabular-nums text-right text-white flex-1">210</span>
+</div>
+<div class="flex justify-between items-center text-sm font-bold bg-[#d29922]/20 p-1 -mx-1 rounded">
+<span class="text-[#d29922] w-1/2 px-1">P99</span>
+<span class="mono tabular-nums text-right text-[#d29922] flex-1 px-1">412</span>
+</div>
+</div>
+</div>
+<!-- Status Code Card -->
+<div class="bg-card-bg border border-border-color p-4 rounded-lg flex flex-col gap-3">
+<div class="flex items-center gap-2 text-primary">
+<span class="material-symbols-outlined text-lg">http</span>
+<h3 class="text-sm font-semibold uppercase tracking-wider text-on-surface-variant">Status Codes</h3>
+</div>
+<div class="space-y-1">
+<div class="flex justify-between items-center text-sm">
+<span class="text-[#8b949e] w-1/2 flex items-center gap-2"><div class="w-1.5 h-1.5 rounded-full bg-[#3fb950]"></div>200 OK</span>
+<span class="mono tabular-nums text-right text-white flex-1">1,248,500</span>
+</div>
+<div class="flex justify-between items-center text-sm">
+<span class="text-[#8b949e] w-1/2 flex items-center gap-2"><div class="w-1.5 h-1.5 rounded-full bg-[#d29922]"></div>404 Not Found</span>
+<span class="mono tabular-nums text-right text-white flex-1">1,210</span>
+</div>
+<div class="flex justify-between items-center text-sm">
+<span class="text-[#8b949e] w-1/2 flex items-center gap-2"><div class="w-1.5 h-1.5 rounded-full bg-[#f85149]"></div>500 Server Error</span>
+<span class="mono tabular-nums text-right text-white flex-1">280</span>
+</div>
+<div class="flex justify-between items-center text-sm">
+<span class="text-[#8b949e] w-1/2 flex items-center gap-2"><div class="w-1.5 h-1.5 rounded-full bg-[#f85149]"></div>503 Unavailable</span>
+<span class="mono tabular-nums text-right text-white flex-1">10</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Charts Section -->
+<section class="space-y-4">
+<!-- Latency Distribution -->
+<div class="bg-[#161b22] border border-[#30363d] rounded-lg p-4 flex flex-col">
+<div class="text-[13px] text-[#8b949e] font-semibold sticky top-0 left-0 mb-4">
+    Latency Distribution
+</div>
+<div class="h-[200px] w-full relative">
+<div class="absolute inset-0 flex items-end justify-around px-8 pb-8 gap-1">
+<!-- Bars mockup -->
+<div class="bg-primary/20 hover:bg-primary transition-all w-full h-[10%]" title="10-20ms"></div>
+<div class="bg-primary/30 hover:bg-primary transition-all w-full h-[25%]" title="20-30ms"></div>
+<div class="bg-primary/50 hover:bg-primary transition-all w-full h-[80%]" title="30-50ms"></div>
+<div class="bg-primary/40 hover:bg-primary transition-all w-full h-[60%]" title="50-80ms"></div>
+<div class="bg-primary/20 hover:bg-primary transition-all w-full h-[20%]" title="80-150ms"></div>
+<div class="bg-primary/10 hover:bg-primary transition-all w-full h-[5%]" title="150-300ms"></div>
+<div class="bg-primary/5 hover:bg-primary transition-all w-full h-[2%]" title="300-1000ms"></div>
+</div>
+<div class="absolute bottom-2 left-0 right-0 flex justify-around px-8 text-[10px] text-on-surface-variant mono">
+<span>10ms</span><span>25ms</span><span>50ms</span><span>100ms</span><span>250ms</span><span>500ms</span><span>1s</span>
+</div>
+</div>
+</div>
+<!-- QPS Timeline -->
+<div class="bg-[#161b22] border border-[#30363d] rounded-lg p-4 flex flex-col">
+<div class="text-[13px] text-[#8b949e] font-semibold sticky top-0 left-0 mb-4">
+    QPS Timeline
+</div>
+<div class="h-[200px] w-full relative">
+<svg class="w-full h-full" preserveaspectratio="none" viewbox="0 0 1000 100">
+<path d="M0,80 L50,75 L100,78 L150,40 L200,45 L250,42 L300,38 L350,35 L400,37 L450,40 L500,42 L550,40 L600,41 L650,42 L700,43 L750,40 L800,41 L850,42 L900,40 L950,41 L1000,42" fill="none" stroke="#3fb950" stroke-width="2" vector-effect="non-scaling-stroke"></path>
+<path d="M0,80 L50,75 L100,78 L150,40 L200,45 L250,42 L300,38 L350,35 L400,37 L450,40 L500,42 L550,40 L600,41 L650,42 L700,43 L750,40 L800,41 L850,42 L900,40 L950,41 L1000,42 L1000,100 L0,100 Z" fill="url(#gradient-qps)" opacity="0.1"></path>
+<defs>
+<lineargradient id="gradient-qps" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#3fb950"></stop>
+<stop offset="100%" stop-color="transparent"></stop>
+</lineargradient>
+</defs>
+</svg>
+<div class="absolute bottom-2 left-4 right-4 flex justify-between text-[10px] text-on-surface-variant mono">
+<span>0s</span><span>2m</span><span>4m</span><span>6m</span><span>8m</span><span>10m</span><span>12m</span>
+</div>
+</div>
+</div>
+<!-- Latency Timeline -->
+<div class="bg-[#161b22] border border-[#30363d] rounded-lg p-4 flex flex-col">
+<div class="text-[13px] text-[#8b949e] font-semibold sticky top-0 left-0 mb-4">
+    Latency Timeline (P95)
+</div>
+<div class="h-[200px] w-full relative">
+<svg class="w-full h-full" preserveaspectratio="none" viewbox="0 0 1000 100">
+<path d="M0,50 L100,55 L200,60 L300,52 L400,85 L500,45 L600,50 L700,48 L800,55 L900,52 L1000,50" fill="none" stroke="#58a6ff" stroke-width="2" vector-effect="non-scaling-stroke"></path>
+<circle cx="400" cy="85" fill="#f85149" r="4"></circle>
+</svg>
+<div class="absolute left-[390px] top-[140px] bg-error-container/80 backdrop-blur-sm p-2 rounded border border-error text-[10px] shadow-xl">
+<div class="mono font-bold text-white">SPIKE DETECTED</div>
+<div class="mono text-on-error-container">4:00m | 850ms</div>
+</div>
+<div class="absolute bottom-2 left-4 right-4 flex justify-between text-[10px] text-on-surface-variant mono">
+<span>0s</span><span>2m</span><span>4m</span><span>6m</span><span>8m</span><span>10m</span><span>12m</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Detailed Node Stats -->
+<section class="bg-[#161b22] border border-[#30363d] rounded-lg p-4 flex flex-col">
+<div class="text-[13px] text-[#8b949e] font-semibold sticky top-0 left-0 mb-4">
+    Agent distribution
+</div>
+<div class="overflow-x-auto w-full h-[200px]">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="text-[11px] uppercase text-on-surface-variant border-b border-border-color">
+<th class="px-4 py-3 font-medium">Node ID</th>
+<th class="px-4 py-3 font-medium">Location</th>
+<th class="px-4 py-3 font-medium">Requests</th>
+<th class="px-4 py-3 font-medium">Avg Latency</th>
+<th class="px-4 py-3 font-medium">Status</th>
+</tr>
+</thead>
+<tbody class="text-sm mono">
+<tr class="border-b border-border-color hover:bg-surface-container-low transition-colors">
+<td class="px-4 py-3 text-primary">agent-us-east-01</td>
+<td class="px-4 py-3">Virginia, US</td>
+<td class="px-4 py-3">450,230</td>
+<td class="px-4 py-3">34ms</td>
+<td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-[#3fb950]/10 text-[#3fb950] text-[10px]">HEALTHY</span></td>
+</tr>
+<tr class="border-b border-border-color hover:bg-surface-container-low transition-colors">
+<td class="px-4 py-3 text-primary">agent-eu-west-02</td>
+<td class="px-4 py-3">London, UK</td>
+<td class="px-4 py-3">389,012</td>
+<td class="px-4 py-3">82ms</td>
+<td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-[#3fb950]/10 text-[#3fb950] text-[10px]">HEALTHY</span></td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="px-4 py-3 text-primary">agent-ap-south-01</td>
+<td class="px-4 py-3">Mumbai, IN</td>
+<td class="px-4 py-3">410,758</td>
+<td class="px-4 py-3">185ms</td>
+<td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-[#d29922]/10 text-[#d29922] text-[10px]">DEGRADED</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+<!-- Footer / Status Bar -->
+<footer class="h-8 bg-surface-container-lowest border-t border-border-color flex items-center justify-between px-4 text-[10px] text-on-surface-variant mono uppercase">
+<div class="flex gap-4">
+<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#3fb950]"></span> Connected</span>
+<span>Version 2.4.0-stable</span>
+</div>
+<div class="flex gap-4">
+<span>CPU: 12%</span>
+<span>MEM: 4.2GB / 16GB</span>
+<span>DB Latency: 2ms</span>
+</div>
+</footer>
+</main>
+<script>
+        // Micro-interactions for bars
+        document.querySelectorAll('.bg-primary\\/20, .bg-primary\\/30, .bg-primary\\/50, .bg-primary\\/40').forEach(bar => {
+            bar.addEventListener('mouseenter', () => {
+                bar.classList.add('scale-x-110');
+            });
+            bar.addEventListener('mouseleave', () => {
+                bar.classList.remove('scale-x-110');
+            });
+        });
+    </script>
+</body></html>

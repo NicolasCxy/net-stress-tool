@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Net Stress Tool - Monitoring Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-secondary-fixed-variant": "#41474f",
+                        "inverse-on-surface": "#2d3136",
+                        "on-error": "#690005",
+                        "surface-container-highest": "#32353b",
+                        "secondary-fixed-dim": "#c1c7d0",
+                        "primary-container": "#58a6ff",
+                        "error": "#ffb4ab",
+                        "secondary": "#c1c7d0",
+                        "inverse-surface": "#e0e2ea",
+                        "on-primary-container": "#003a6b",
+                        "surface-container-high": "#272a30",
+                        "on-tertiary-fixed-variant": "#614000",
+                        "secondary-container": "#41474f",
+                        "surface": "#101419",
+                        "on-primary-fixed-variant": "#004882",
+                        "on-surface": "#e0e2ea",
+                        "on-secondary-fixed": "#161c23",
+                        "surface-container-low": "#181c21",
+                        "primary-fixed": "#d3e4ff",
+                        "tertiary-container": "#da9600",
+                        "background": "#101419",
+                        "on-surface-variant": "#c0c7d4",
+                        "primary-fixed-dim": "#a2c9ff",
+                        "tertiary-fixed": "#ffddaf",
+                        "on-secondary-container": "#b0b5be",
+                        "error-container": "#93000a",
+                        "surface-variant": "#32353b",
+                        "secondary-fixed": "#dde3ec",
+                        "on-tertiary-container": "#4f3400",
+                        "tertiary": "#ffba42",
+                        "on-primary": "#00315c",
+                        "on-tertiary": "#432c00",
+                        "on-secondary": "#2b3138",
+                        "surface-tint": "#a2c9ff",
+                        "tertiary-fixed-dim": "#ffba42",
+                        "on-error-container": "#ffdad6",
+                        "surface-dim": "#101419",
+                        "inverse-primary": "#0060aa",
+                        "surface-bright": "#36393f",
+                        "surface-container": "#1c2025",
+                        "on-tertiary-fixed": "#281800",
+                        "on-background": "#e0e2ea",
+                        "surface-container-lowest": "#0b0e14",
+                        "on-primary-fixed": "#001c38",
+                        "outline-variant": "#414752",
+                        "primary": "#a2c9ff",
+                        "outline": "#8b919d"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "md": "16px",
+                        "lg": "24px",
+                        "gutter": "16px",
+                        "sm": "8px",
+                        "container-margin": "24px",
+                        "unit": "4px",
+                        "xs": "4px",
+                        "xl": "32px"
+                    },
+                    "fontFamily": {
+                        "body-sm": ["Inter"],
+                        "title-sm": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "label-bold": ["Inter"],
+                        "label-mono": ["JetBrains Mono"],
+                        "body-md": ["Inter"],
+                        "headline-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+                        "title-sm": ["18px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "display-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "label-bold": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+                        "label-mono": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .material-symbols-outlined.fill {
+            font-variation-settings: 'FILL' 1;
+        }
+        
+        /* Custom scrollbar for dark theme */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #101419; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #32353b; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #414752; 
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface font-body-md h-screen overflow-hidden flex">
+<!-- SideNavBar (Shared Component) -->
+<nav class="fixed left-0 top-0 h-full w-[280px] bg-surface-container-low border-r border-outline-variant flex flex-col p-md gap-sm z-50">
+<!-- Header -->
+<div class="flex items-center gap-sm mb-lg px-2">
+<div class="w-10 h-10 rounded bg-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-primary-container">speed</span>
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md text-primary m-0 leading-tight">Net Stress Tool</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant m-0">HTTP 压力测试工具</p>
+</div>
+</div>
+<!-- Navigation Links -->
+<div class="flex-1 flex flex-col gap-unit">
+<a class="flex items-center gap-sm text-on-surface-variant hover:bg-surface-container-high rounded-lg px-4 py-2 transition-all group font-label-bold text-label-bold" href="#">
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface transition-colors">settings_input_component</span>
+                Config
+            </a>
+<!-- Active Tab: Monitoring -->
+<a class="flex items-center gap-sm bg-secondary-container text-on-secondary-container rounded-lg px-4 py-2 font-label-bold text-label-bold" href="#">
+<span class="material-symbols-outlined text-on-secondary-container">insights</span>
+                Monitoring
+            </a>
+<a class="flex items-center gap-sm text-on-surface-variant hover:bg-surface-container-high rounded-lg px-4 py-2 transition-all group font-label-bold text-label-bold" href="#">
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface transition-colors">assessment</span>
+                Report
+            </a>
+</div>
+<!-- Footer Actions -->
+<div class="mt-auto flex flex-col gap-unit border-t border-outline-variant pt-sm">
+<a class="flex items-center gap-sm text-on-surface-variant hover:bg-surface-container-high rounded-lg px-4 py-2 transition-all group font-label-bold text-label-bold" href="#">
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface transition-colors">description</span>
+                Docs
+            </a>
+<a class="flex items-center gap-sm text-on-surface-variant hover:bg-surface-container-high rounded-lg px-4 py-2 transition-all group font-label-bold text-label-bold" href="#">
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface transition-colors">terminal</span>
+                Logs
+            </a>
+<button class="mt-sm bg-primary-container text-on-primary-container font-label-bold text-label-bold rounded-lg py-2 px-4 hover:opacity-90 transition-opacity w-full flex justify-center items-center gap-xs">
+<span class="material-symbols-outlined text-[18px]">play_arrow</span>
+                Start Test
+            </button>
+</div>
+</nav>
+<!-- Main Content Area -->
+<main class="ml-[280px] flex-1 h-full overflow-y-auto bg-background p-container-margin">
+<!-- Top Toolbar / Context -->
+<div class="flex justify-between items-center mb-lg">
+<div>
+<h2 class="font-title-sm text-title-sm text-on-surface">Real-time Dashboard</h2>
+<div class="flex items-center gap-xs mt-xs">
+<span class="inline-flex items-center gap-1.5 rounded-full bg-[rgba(63,185,80,0.15)] px-2 py-0.5 text-xs font-medium text-[#3fb950]">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#3fb950] opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-[#3fb950]"></span>
+</span>
+Test Running
+</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant ml-2">Duration: 00:15:23</span>
+</div>
+</div>
+<div class="flex items-center gap-sm">
+<button class="flex items-center justify-center p-2 rounded-lg border border-outline-variant text-on-surface-variant hover:bg-surface-container transition-colors" title="Export Data">
+<span class="material-symbols-outlined">download</span>
+</button>
+<button class="flex items-center justify-center p-2 rounded-lg border border-outline-variant text-on-surface-variant hover:bg-surface-container transition-colors" title="Settings">
+<span class="material-symbols-outlined">tune</span>
+</button>
+</div>
+</div>
+<!-- Top: 6 Metric Cards -->
+<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-sm mb-lg">
+<!-- Metric 1 -->
+<div class="bg-[#161b22] border border-[#30363d] rounded-lg py-4 px-2 flex flex-col items-center justify-center h-[104px]">
+<div class="flex items-baseline gap-1">
+<span class="text-[28px] font-bold text-on-surface leading-none">1,240</span>
+</div>
+<span class="text-[12px] text-[#8b949e] mt-1">Current QPS</span>
+</div>
+<!-- Metric 2 -->
+<div class="bg-[#161b22] border border-[#30363d] rounded-lg py-4 px-2 flex flex-col items-center justify-center h-[104px]">
+<div class="flex items-baseline gap-1">
+<span class="text-[28px] font-bold text-on-surface leading-none">45</span>
+<span class="text-[14px] text-[#8b949e]">ms</span>
+</div>
+<span class="text-[12px] text-[#8b949e] mt-1">Avg Latency</span>
+</div>
+<!-- Metric 3 -->
+<div class="bg-[#161b22] border border-[#30363d] rounded-lg py-4 px-2 flex flex-col items-center justify-center h-[104px]">
+<div class="flex items-baseline gap-1">
+<span class="text-[28px] font-bold text-[#f85149] leading-none">112</span>
+<span class="text-[14px] text-[#8b949e]">ms</span>
+</div>
+<span class="text-[12px] text-[#8b949e] mt-1">P99 Latency</span>
+</div>
+<!-- Metric 4 -->
+<div class="bg-[#161b22] border border-[#30363d] rounded-lg py-4 px-2 flex flex-col items-center justify-center h-[104px]">
+<div class="flex items-baseline gap-1">
+<span class="text-[28px] font-bold text-[#3fb950] leading-none">99.8</span>
+<span class="text-[14px] text-[#8b949e]">%</span>
+</div>
+<span class="text-[12px] text-[#8b949e] mt-1">Success Rate</span>
+</div>
+<!-- Metric 5 -->
+<div class="bg-[#161b22] border border-[#30363d] rounded-lg py-4 px-2 flex flex-col items-center justify-center h-[104px]">
+<div class="flex items-baseline gap-1">
+<span class="text-[28px] font-bold text-on-surface leading-none">1.2M</span>
+</div>
+<span class="text-[12px] text-[#8b949e] mt-1">Total Requests</span>
+</div>
+<!-- Metric 6 -->
+<div class="bg-[#161b22] border border-[#30363d] rounded-lg py-4 px-2 flex flex-col items-center justify-center h-[104px]">
+<div class="flex items-baseline gap-1">
+<span class="text-[28px] font-bold text-on-surface leading-none">64</span>
+</div>
+<span class="text-[12px] text-[#8b949e] mt-1">Active Workers</span>
+</div>
+</div>
+<!-- Middle Row: Line Charts -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-sm mb-lg">
+<!-- QPS Curve -->
+<div class="bg-[#161b22] border border-[#30363d] rounded-lg p-4 flex flex-col">
+<div class="flex justify-between items-center mb-4">
+<span class="text-[13px] text-[#8b949e]">QPS Real-time Curve</span>
+</div>
+<div class="relative h-[200px] w-full flex flex-col">
+<!-- ECharts Placeholder Structure -->
+<div class="flex-1 relative border-b border-l border-[#21262d] flex items-end overflow-hidden">
+<!-- Faint Grid lines -->
+<div class="absolute inset-0 flex flex-col justify-between pointer-events-none">
+<div class="w-full h-px bg-[#21262d]"></div>
+<div class="w-full h-px bg-[#21262d]"></div>
+<div class="w-full h-px bg-[#21262d]"></div>
+<div class="w-full h-px bg-[#21262d]"></div>
+</div>
+<!-- Mock Line Chart Area Fill (Green) -->
+<div class="absolute inset-0 w-full h-full" style="background: linear-gradient(180deg, rgba(63, 185, 80, 0.2) 0%, rgba(63, 185, 80, 0) 100%); clip-path: polygon(0 100%, 0 60%, 10% 50%, 20% 70%, 30% 40%, 40% 55%, 50% 30%, 60% 45%, 70% 20%, 80% 35%, 90% 10%, 100% 25%, 100% 100%);"></div>
+<!-- Mock Line (Green) -->
+<svg class="absolute inset-0 w-full h-full" preserveaspectratio="none" viewbox="0 0 100 100">
+<polyline fill="none" points="0,60 10,50 20,70 30,40 40,55 50,30 60,45 70,20 80,35 90,10 100,25" stroke="#3fb950" stroke-width="2" vector-effect="non-scaling-stroke"></polyline>
+</svg>
+<!-- Mock Tooltip (visible for design purposes) -->
+<div class="absolute top-[20%] left-[70%] bg-[#101419] border border-outline-variant rounded p-sm shadow-lg pointer-events-none z-10 transform -translate-x-1/2 -translate-y-full mb-2">
+<div class="flex items-center gap-xs font-label-mono text-label-mono">
+<div class="w-2 h-2 rounded-full bg-[#3fb950]"></div>
+<span class="text-on-surface-variant">QPS:</span>
+<span class="text-on-surface">1,305.42</span>
+<span class="text-on-surface-variant">req/s</span>
+</div>
+</div>
+</div>
+<!-- X-axis Labels -->
+<div class="flex justify-between mt-sm font-label-mono text-[10px] text-[#8b949e]">
+<span>10:24:00</span>
+<span>10:24:15</span>
+<span>10:24:30</span>
+<span>10:24:45</span>
+<span>Now</span>
+</div>
+</div>
+</div>
+<!-- Latency Trend -->
+<div class="bg-[#161b22] border border-[#30363d] rounded-lg p-4 flex flex-col">
+<div class="flex justify-between items-center mb-4">
+<span class="text-[13px] text-[#8b949e]">Latency Trend</span>
+</div>
+<div class="relative h-[200px] w-full flex flex-col">
+<div class="flex-1 relative border-b border-l border-[#21262d] flex items-end overflow-hidden">
+<!-- Faint Grid lines -->
+<div class="absolute inset-0 flex flex-col justify-between pointer-events-none">
+<div class="w-full h-px bg-[#21262d]"></div>
+<div class="w-full h-px bg-[#21262d]"></div>
+<div class="w-full h-px bg-[#21262d]"></div>
+<div class="w-full h-px bg-[#21262d]"></div>
+</div>
+<!-- Mock Line Chart Area Fill (Blue) -->
+<div class="absolute inset-0 w-full h-full" style="background: linear-gradient(180deg, rgba(88, 166, 255, 0.2) 0%, rgba(88, 166, 255, 0) 100%); clip-path: polygon(0 100%, 0 80%, 10% 85%, 20% 75%, 30% 80%, 40% 60%, 50% 65%, 60% 40%, 70% 50%, 80% 30%, 90% 20%, 100% 40%, 100% 100%);"></div>
+<!-- Mock Line (Blue) -->
+<svg class="absolute inset-0 w-full h-full" preserveaspectratio="none" viewbox="0 0 100 100">
+<polyline fill="none" points="0,80 10,85 20,75 30,80 40,60 50,65 60,40 70,50 80,30 90,20 100,40" stroke="#58a6ff" stroke-width="2" vector-effect="non-scaling-stroke"></polyline>
+</svg>
+</div>
+<!-- X-axis Labels -->
+<div class="flex justify-between mt-sm font-label-mono text-[10px] text-[#8b949e]">
+<span>10:24:00</span>
+<span>10:24:15</span>
+<span>10:24:30</span>
+<span>10:24:45</span>
+<span>Now</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom Row: Distributions -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-sm">
+<!-- Latency Distribution -->
+<div class="bg-[#161b22] border border-[#30363d] rounded-lg p-4 flex flex-col">
+<div class="flex justify-between items-center mb-4">
+<span class="text-[13px] text-[#8b949e]">Latency Distribution</span>
+</div>
+<div class="relative h-[200px] w-full flex flex-col">
+<div class="flex-1 relative border-b border-l border-[#21262d] flex items-end justify-between px-sm pt-sm gap-2">
+<!-- Faint Grid lines -->
+<div class="absolute inset-0 flex flex-col justify-between pointer-events-none z-0">
+<div class="w-full h-px bg-[#21262d]"></div>
+<div class="w-full h-px bg-[#21262d]"></div>
+<div class="w-full h-px bg-[#21262d]"></div>
+<div class="w-full h-px bg-[#21262d]"></div>
+</div>
+<!-- Bars -->
+<div class="w-full bg-[#58a6ff] hover:bg-[#a2c9ff] transition-colors rounded-t-sm z-10" style="height: 15%;" title="&lt;10ms: 15%"></div>
+<div class="w-full bg-[#58a6ff] hover:bg-[#a2c9ff] transition-colors rounded-t-sm z-10" style="height: 65%;" title="10-50ms: 65%"></div>
+<div class="w-full bg-[#58a6ff] hover:bg-[#a2c9ff] transition-colors rounded-t-sm z-10" style="height: 12%;" title="50-100ms: 12%"></div>
+<div class="w-full bg-[#58a6ff] hover:bg-[#a2c9ff] transition-colors rounded-t-sm z-10" style="height: 5%;" title="100-500ms: 5%"></div>
+<div class="w-full bg-[#d29922] hover:bg-[#ffba42] transition-colors rounded-t-sm z-10" style="height: 2%;" title="500ms-1s: 2%"></div>
+<div class="w-full bg-[#f85149] hover:bg-[#ffdad6] transition-colors rounded-t-sm z-10" style="height: 1%;" title="&gt;1s: 1%"></div>
+</div>
+<!-- X-axis Labels -->
+<div class="flex justify-between mt-sm font-label-mono text-[10px] text-[#8b949e] px-sm gap-2 text-center">
+<span class="w-full truncate">&lt;10ms</span>
+<span class="w-full truncate">10-50ms</span>
+<span class="w-full truncate">50-100ms</span>
+<span class="w-full truncate">100-500</span>
+<span class="w-full truncate">500-1s</span>
+<span class="w-full truncate">&gt;1s</span>
+</div>
+</div>
+</div>
+<!-- Status Code Distribution -->
+<div class="bg-[#161b22] border border-[#30363d] rounded-lg p-4 flex flex-col">
+<div class="flex justify-between items-center mb-4">
+<span class="text-[13px] text-[#8b949e]">Status Code Distribution</span>
+</div>
+<div class="relative h-[200px] w-full flex items-center justify-center">
+<!-- Mock Donut Chart using SVG -->
+<svg class="w-[160px] h-[160px] transform -rotate-90" viewbox="0 0 100 100">
+<circle cx="50" cy="50" fill="transparent" r="40" stroke="#21262d" stroke-width="15"></circle>
+<!-- 2xx Green -->
+<circle cx="50" cy="50" fill="transparent" r="40" stroke="#3fb950" stroke-dasharray="230 251.2" stroke-dashoffset="0" stroke-width="15"></circle>
+<!-- 3xx Blue -->
+<circle cx="50" cy="50" fill="transparent" r="40" stroke="#58a6ff" stroke-dasharray="15 251.2" stroke-dashoffset="-230" stroke-width="15"></circle>
+<!-- 4xx Yellow -->
+<circle cx="50" cy="50" fill="transparent" r="40" stroke="#d29922" stroke-dasharray="4 251.2" stroke-dashoffset="-245" stroke-width="15"></circle>
+<!-- 5xx Red -->
+<circle cx="50" cy="50" fill="transparent" r="40" stroke="#f85149" stroke-dasharray="1 251.2" stroke-dashoffset="-249" stroke-width="15"></circle>
+<!-- Timeout Red (merged visually here for simplicity) -->
+</svg>
+<!-- Center Text -->
+<div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+<span class="text-[20px] text-on-surface font-bold leading-none">99.8%</span>
+<span class="font-label-mono text-[10px] text-[#8b949e] mt-1">2xx</span>
+</div>
+<!-- Legend -->
+<div class="absolute right-0 top-1/2 transform -translate-y-1/2 flex flex-col gap-2 font-label-mono text-[11px] w-[100px]">
+<div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-[#3fb950]"></div><span class="text-[#8b949e] flex-1">2xx</span> <span class="text-on-surface text-right tabular-nums">91.5%</span></div>
+<div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-[#58a6ff]"></div><span class="text-[#8b949e] flex-1">3xx</span> <span class="text-on-surface text-right tabular-nums">6.0%</span></div>
+<div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-[#d29922]"></div><span class="text-[#8b949e] flex-1">4xx</span> <span class="text-on-surface text-right tabular-nums">1.5%</span></div>
+<div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-[#f85149]"></div><span class="text-[#8b949e] flex-1">5xx</span> <span class="text-on-surface text-right tabular-nums">0.4%</span></div>
+<div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-[#93000a]"></div><span class="text-[#8b949e] flex-1">T/O</span> <span class="text-on-surface text-right tabular-nums">0.6%</span></div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>
