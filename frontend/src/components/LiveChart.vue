@@ -74,6 +74,8 @@ function buildLineOption() {
       trigger: 'axis',
       backgroundColor: '#161b22',
       borderColor: '#30363d',
+      borderWidth: 1,
+      padding: [6, 10],
       textStyle: { color: '#e1e4e8', fontSize: 12 },
       formatter: (params) => {
         const p = params[0]
@@ -89,6 +91,7 @@ function buildLineOption() {
 function buildBarOption() {
   const xData = props.data.map(d => d[props.xKey])
   const yData = props.data.map(d => d[props.yKey])
+  const total = yData.reduce((sum, v) => sum + (v || 0), 0)
 
   return {
     grid: { top: 10, right: 16, bottom: 28, left: 50 },
@@ -114,7 +117,15 @@ function buildBarOption() {
       trigger: 'axis',
       backgroundColor: '#161b22',
       borderColor: '#30363d',
+      borderWidth: 1,
+      padding: [6, 10],
       textStyle: { color: '#e1e4e8', fontSize: 12 },
+      formatter: (params) => {
+        const p = params[0]
+        const val = p.value || 0
+        const pct = total > 0 ? ((val / total) * 100).toFixed(1) : '0.0'
+        return `${p.name}<br/>${p.marker}<b>${val}</b> (${pct}%)`
+      },
     },
     animation: false,
   }
@@ -144,6 +155,8 @@ function buildPieOption() {
     tooltip: {
       backgroundColor: '#161b22',
       borderColor: '#30363d',
+      borderWidth: 1,
+      padding: [6, 10],
       textStyle: { color: '#e1e4e8', fontSize: 12 },
     },
     animation: false,

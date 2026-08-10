@@ -13,8 +13,10 @@ import (
 
 // App 结构体，绑定到前端
 type App struct {
-	ctx    context.Context
-	engine *Engine
+	ctx        context.Context
+	engine     *Engine
+	lastReqCfg *RequestConfig
+	lastStrCfg *StressConfig
 }
 
 // NewApp 创建应用实例
@@ -41,6 +43,11 @@ func (a *App) StartStressTest(reqConfig RequestConfig, stressCfg StressConfig) e
 		reqConfig.Method = "GET"
 	}
 
+	reqCfgCopy := reqConfig
+	strCfgCopy := stressCfg
+	a.lastReqCfg = &reqCfgCopy
+	a.lastStrCfg = &strCfgCopy
+
 	a.engine = NewEngine(&reqConfig, &stressCfg)
 
 	// 设置实时数据推送回调
@@ -55,6 +62,10 @@ func (a *App) StartStressTest(reqConfig RequestConfig, stressCfg StressConfig) e
 		<-a.engine.doneCh
 		status := a.engine.GetStatus()
 		result := a.engine.GetResult()
+		// 自动保存到历史记录（仅正常完成时）
+		if status == StatusDone && result != nil && a.lastReqCfg != nil {
+			a.SaveHistory(*a.lastReqCfg, *a.lastStrCfg, result)
+		}
 		runtime.EventsEmit(a.ctx, "test_complete", status, result)
 	}()
 

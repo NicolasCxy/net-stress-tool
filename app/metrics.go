@@ -29,7 +29,7 @@ type MetricsCollector struct {
 	totalBytes    atomic.Int64
 
 	// 延迟数据（需要锁保护）
-	mu       sync.Mutex
+	mu        sync.Mutex
 	latencies []float64 // 所有请求的延迟（毫秒）
 
 	// 延迟分布桶
@@ -123,14 +123,13 @@ func (mc *MetricsCollector) Snapshot(activeWorkers int, currentStage, totalStage
 		successRate = float64(success) / float64(total) * 100
 	}
 
-	// 计算瞬时 QPS（基于窗口）
-	mc.windowMu.Lock()
-	windowElapsed := time.Since(mc.windowStart).Seconds()
+	// 瞬时 QPS：取最新 TimelinePoint 的值，确保与前端图表一致
+	mc.timelineMu.Lock()
 	var currentQPS float64
-	if windowElapsed > 0 {
-		currentQPS = float64(mc.windowRequests) / windowElapsed
+	if n := len(mc.timeline); n > 0 {
+		currentQPS = mc.timeline[n-1].QPS
 	}
-	mc.windowMu.Unlock()
+	mc.timelineMu.Unlock()
 
 	var avgQPS float64
 	if elapsed > 0 {

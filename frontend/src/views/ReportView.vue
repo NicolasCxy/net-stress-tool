@@ -1,74 +1,117 @@
 <template>
   <div class="report-view">
     <div v-if="!result" class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="48" height="48">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+        <polyline points="14 2 14 8 20 8"></polyline>
+      </svg>
       <p>{{ status === 'running' ? '压测运行中，完成后将显示报告...' : '暂无压测报告，请先执行一次压测' }}</p>
     </div>
 
     <template v-else>
-      <div class="report-header">
-        <h2>压测报告</h2>
-        <div class="export-btns">
-          <button class="btn btn-secondary" @click="exportJSON">导出 JSON</button>
-          <button class="btn btn-secondary" @click="exportCSV">导出 CSV</button>
-        </div>
+      <!-- 导出按钮 -->
+      <div class="report-toolbar">
+        <button class="btn-export" @click="exportJSON">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          导出 JSON
+        </button>
+        <button class="btn-export" @click="exportCSV">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+            <polyline points="16 18 22 12 16 6"></polyline>
+            <polyline points="8 6 2 12 8 18"></polyline>
+          </svg>
+          导出 CSV
+        </button>
       </div>
 
       <!-- 汇总指标 -->
       <div class="summary-grid">
+        <!-- 请求统计 -->
         <div class="summary-card">
-          <h3>请求统计</h3>
-          <table class="info-table">
-            <tbody>
-              <tr><td>总请求数</td><td>{{ result.totalRequests }}</td></tr>
-              <tr><td>成功数</td><td class="text-success">{{ result.successCount }}</td></tr>
-              <tr><td>失败数</td><td class="text-danger">{{ result.failCount }}</td></tr>
-              <tr><td>成功率</td><td>{{ result.successRate?.toFixed(2) }}%</td></tr>
-              <tr><td>运行时长</td><td>{{ result.elapsedSeconds?.toFixed(1) }}s</td></tr>
-            </tbody>
-          </table>
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+              <line x1="8" y1="6" x2="21" y2="6"></line>
+              <line x1="8" y1="12" x2="21" y2="12"></line>
+              <line x1="8" y1="18" x2="21" y2="18"></line>
+              <line x1="3" y1="6" x2="3.01" y2="6"></line>
+              <line x1="3" y1="12" x2="3.01" y2="12"></line>
+              <line x1="3" y1="18" x2="3.01" y2="18"></line>
+            </svg>
+            <span>请求统计</span>
+          </div>
+          <div class="card-rows">
+            <div class="row"><span class="row-label">总请求数</span><span class="row-value">{{ result.totalRequests }}</span></div>
+            <div class="row"><span class="row-label">成功数</span><span class="row-value text-success">{{ result.successCount }}</span></div>
+            <div class="row"><span class="row-label">失败数</span><span class="row-value text-danger">{{ result.failCount }}</span></div>
+            <div class="row"><span class="row-label">成功率</span><span class="row-value">{{ result.successRate?.toFixed(2) }}%</span></div>
+            <div class="row"><span class="row-label">运行时长</span><span class="row-value">{{ result.elapsedSeconds?.toFixed(1) }}s</span></div>
+          </div>
         </div>
 
+        <!-- 吞吐量 -->
         <div class="summary-card">
-          <h3>吞吐量</h3>
-          <table class="info-table">
-            <tbody>
-              <tr><td>平均 QPS</td><td>{{ result.averageQPS?.toFixed(2) }}</td></tr>
-              <tr><td>总传输字节</td><td>{{ formatBytes(result.totalBytes) }}</td></tr>
-              <tr><td>每秒传输</td><td>{{ formatBytes(result.bytesPerSecond) }}/s</td></tr>
-            </tbody>
-          </table>
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+            </svg>
+            <span>吞吐量</span>
+          </div>
+          <div class="card-rows">
+            <div class="row"><span class="row-label">平均 QPS</span><span class="row-value">{{ result.averageQPS?.toFixed(2) }}</span></div>
+            <div class="row"><span class="row-label">总传输字节</span><span class="row-value">{{ formatBytes(result.totalBytes) }}</span></div>
+            <div class="row"><span class="row-label">每秒传输</span><span class="row-value">{{ formatBytes(result.bytesPerSecond) }}/s</span></div>
+          </div>
         </div>
 
+        <!-- 延迟统计 -->
         <div class="summary-card">
-          <h3>延迟统计 (ms)</h3>
-          <table class="info-table">
-            <tbody>
-              <tr><td>最小</td><td>{{ result.latencyMin?.toFixed(2) }}</td></tr>
-              <tr><td>最大</td><td>{{ result.latencyMax?.toFixed(2) }}</td></tr>
-              <tr><td>平均</td><td>{{ result.latencyAvg?.toFixed(2) }}</td></tr>
-              <tr><td>P50</td><td>{{ result.latencyP50?.toFixed(2) }}</td></tr>
-              <tr><td>P90</td><td>{{ result.latencyP90?.toFixed(2) }}</td></tr>
-              <tr><td>P95</td><td>{{ result.latencyP95?.toFixed(2) }}</td></tr>
-              <tr><td>P99</td><td class="text-warning">{{ result.latencyP99?.toFixed(2) }}</td></tr>
-            </tbody>
-          </table>
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <span>延迟统计 (ms)</span>
+          </div>
+          <div class="card-rows">
+            <div class="row"><span class="row-label">最小</span><span class="row-value">{{ result.latencyMin?.toFixed(2) }}</span></div>
+            <div class="row"><span class="row-label">最大</span><span class="row-value">{{ result.latencyMax?.toFixed(2) }}</span></div>
+            <div class="row"><span class="row-label">平均</span><span class="row-value">{{ result.latencyAvg?.toFixed(2) }}</span></div>
+            <div class="row"><span class="row-label">P50</span><span class="row-value">{{ result.latencyP50?.toFixed(2) }}</span></div>
+            <div class="row"><span class="row-label">P90</span><span class="row-value">{{ result.latencyP90?.toFixed(2) }}</span></div>
+            <div class="row"><span class="row-label">P95</span><span class="row-value">{{ result.latencyP95?.toFixed(2) }}</span></div>
+            <div class="row row-highlight">
+              <span class="row-label">P99</span>
+              <span class="row-value text-warning">{{ result.latencyP99?.toFixed(2) }}</span>
+            </div>
+          </div>
         </div>
 
+        <!-- 状态码分布 -->
         <div class="summary-card">
-          <h3>状态码分布</h3>
-          <table class="info-table">
-            <tbody>
-              <tr v-for="sc in result.statusCodes" :key="sc.statusCode">
-                <td>
-                  <span :class="getStatusCodeClass(sc.statusCode)">{{ sc.statusCode === 0 ? '超时/网络错误' : sc.statusCode }}</span>
-                </td>
-                <td>{{ sc.count }}</td>
-              </tr>
-              <tr v-if="!result.statusCodes?.length">
-                <td colspan="2" class="text-muted">无数据</td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </svg>
+            <span>状态码分布</span>
+          </div>
+          <div class="card-rows">
+            <div class="row" v-for="sc in result.statusCodes" :key="sc.statusCode">
+              <span class="row-label">
+                <span class="status-dot" :class="'code-dot-' + getStatusCodeGroup(sc.statusCode)"></span>
+                {{ sc.statusCode === 0 ? '超时/网络错误' : sc.statusCode }}
+              </span>
+              <span class="row-value">{{ sc.count }}</span>
+            </div>
+            <div class="row" v-if="!result.statusCodes?.length">
+              <span class="row-label text-muted">无数据</span>
+              <span class="row-value"></span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -142,12 +185,12 @@ function formatBytes(bytes) {
   return val.toFixed(i === 0 ? 0 : 2) + ' ' + units[i]
 }
 
-function getStatusCodeClass(code) {
-  if (code === 0) return 'code-timeout'
-  if (code >= 200 && code < 300) return 'code-2xx'
-  if (code >= 300 && code < 400) return 'code-3xx'
-  if (code >= 400 && code < 500) return 'code-4xx'
-  return 'code-5xx'
+function getStatusCodeGroup(code) {
+  if (code === 0) return 'timeout'
+  if (code >= 200 && code < 300) return '2xx'
+  if (code >= 300 && code < 400) return '3xx'
+  if (code >= 400 && code < 500) return '4xx'
+  return '5xx'
 }
 
 async function exportJSON() {
@@ -180,42 +223,50 @@ async function exportCSV() {
 
 .empty-state {
   text-align: center;
-  padding: 60px 0;
-  color: #8b949e;
-  font-size: 15px;
-}
-
-.report-header {
+  padding: 80px 0;
+  color: #484f58;
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
   align-items: center;
+  gap: 12px;
 }
 
-.report-header h2 {
-  font-size: 18px;
-  font-weight: 600;
+.empty-state svg {
+  color: #30363d;
 }
 
-.export-btns {
+.empty-state p {
+  font-size: 14px;
+}
+
+/* 导出工具栏 */
+.report-toolbar {
   display: flex;
   gap: 8px;
+  justify-content: flex-end;
 }
 
-.btn {
-  padding: 6px 16px;
+.btn-export {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
   border: 1px solid #30363d;
   border-radius: 6px;
   background: #21262d;
   color: #e1e4e8;
-  font-size: 13px;
+  font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.15s;
 }
 
-.btn:hover {
+.btn-export:hover {
   background: #30363d;
+  border-color: #484f58;
 }
 
+/* 汇总卡片 */
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -229,45 +280,87 @@ async function exportCSV() {
   padding: 16px;
 }
 
-.summary-card h3 {
-  font-size: 13px;
-  font-weight: 500;
-  color: #8b949e;
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #21262d;
 }
 
-.info-table {
-  width: 100%;
-  border-collapse: collapse;
+.card-title svg {
+  color: #58a6ff;
+  flex-shrink: 0;
 }
 
-.info-table td {
-  padding: 4px 0;
-  font-size: 14px;
-}
-
-.info-table tr td:first-child {
+.card-title span {
+  font-size: 12px;
+  font-weight: 600;
   color: #8b949e;
-  width: 50%;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
-.info-table tr td:last-child {
+.card-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.row-label {
+  color: #8b949e;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.row-value {
   text-align: right;
   font-weight: 500;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
+  color: #e1e4e8;
 }
 
+/* P99 高亮行 */
+.row-highlight {
+  background: rgba(210, 153, 34, 0.1);
+  border-radius: 4px;
+  padding: 4px 6px !important;
+  margin: 0 -6px;
+}
+
+/* 状态码圆点 */
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.code-dot-2xx { background: #3fb950; }
+.code-dot-3xx { background: #58a6ff; }
+.code-dot-4xx { background: #d29922; }
+.code-dot-5xx { background: #f85149; }
+.code-dot-timeout { background: #f85149; }
+
+/* 颜色类 */
 .text-success { color: #3fb950; }
 .text-danger { color: #f85149; }
-.text-warning { color: #d29922; }
+.text-warning { color: #d29922; font-weight: 700; }
 .text-muted { color: #484f58; }
 
-.code-2xx { color: #3fb950; font-weight: 600; }
-.code-3xx { color: #58a6ff; font-weight: 600; }
-.code-4xx { color: #d29922; font-weight: 600; }
-.code-5xx { color: #f85149; font-weight: 600; }
-.code-timeout { color: #f85149; font-weight: 600; }
-
+/* 图表区域 */
 .chart-section {
   background: #161b22;
   border: 1px solid #30363d;

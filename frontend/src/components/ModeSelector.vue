@@ -78,7 +78,15 @@
     </template>
 
     <div class="mode-desc">
-      {{ modeDesc }}
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="desc-icon">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="16" x2="12" y2="12"></line>
+        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+      </svg>
+      <div>
+        <strong>{{ modeTitle }}</strong>
+        <p>{{ modeDesc }}</p>
+      </div>
     </div>
   </div>
 </template>
@@ -102,7 +110,15 @@ const modeDescriptions = {
   constant_qps: '设定目标 QPS，工具自动调节发送速率维持恒定吞吐。',
 }
 
+const modeTitles = {
+  fixed_requests: '固定请求数模式说明',
+  fixed_duration: '固定时长模式说明',
+  step_up: '阶梯加压模式说明',
+  constant_qps: '恒定 QPS 模式说明',
+}
+
 const modeDesc = computed(() => modeDescriptions[model.value.mode] || '')
+const modeTitle = computed(() => modeTitles[model.value.mode] || '')
 
 function addStage() {
   const last = model.value.stages[model.value.stages.length - 1]
@@ -123,13 +139,13 @@ function removeStage(idx) {
 .mode-selector {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .form-group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .form-row {
@@ -138,57 +154,56 @@ function removeStage(idx) {
 }
 
 label {
-  font-size: 12px;
+  font-size: 11px;
+  font-weight: 600;
   color: #8b949e;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .mode-tabs {
   display: flex;
   gap: 0;
-  border: 1px solid #30363d;
-  border-radius: 6px;
-  overflow: hidden;
+  border-bottom: 1px solid #30363d;
 }
 
 .mode-tabs button {
   flex: 1;
-  padding: 8px 0;
-  background: #0d1117;
+  padding: 10px 0;
+  background: none;
   border: none;
-  border-right: 1px solid #30363d;
+  border-bottom: 2px solid transparent;
   color: #8b949e;
   font-size: 12px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.mode-tabs button:last-child {
-  border-right: none;
-}
-
-.mode-tabs button.active {
-  background: #21262d;
-  color: #58a6ff;
   font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
 }
 
 .mode-tabs button:hover:not(.active) {
-  background: #161b22;
+  color: #e1e4e8;
+}
+
+.mode-tabs button.active {
+  color: #58a6ff;
+  border-bottom-color: #58a6ff;
 }
 
 input[type="number"] {
   background: #0d1117;
   border: 1px solid #30363d;
   border-radius: 6px;
-  padding: 8px 10px;
+  padding: 9px 12px;
   color: #e1e4e8;
   font-size: 13px;
   outline: none;
   width: 100%;
+  transition: border-color 0.2s;
 }
 
 input:focus {
   border-color: #58a6ff;
+  box-shadow: 0 0 0 1px rgba(88,166,255,0.2);
 }
 
 .stages-list {
@@ -201,17 +216,20 @@ input:focus {
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  padding: 8px;
+  padding: 10px;
   background: #0d1117;
   border: 1px solid #30363d;
   border-radius: 6px;
 }
 
 .stage-label {
-  font-size: 12px;
+  font-size: 11px;
+  font-weight: 600;
   color: #8b949e;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   min-width: 50px;
-  padding-bottom: 8px;
+  padding-bottom: 10px;
 }
 
 .stage-inputs {
@@ -227,11 +245,12 @@ input:focus {
 .btn-add, .btn-remove {
   background: none;
   border: 1px solid #30363d;
-  border-radius: 4px;
+  border-radius: 6px;
   color: #8b949e;
   font-size: 12px;
   cursor: pointer;
   padding: 4px 8px;
+  transition: all 0.15s;
 }
 
 .btn-add {
@@ -239,14 +258,37 @@ input:focus {
 }
 
 .btn-add:hover { color: #58a6ff; border-color: #58a6ff; }
-.btn-remove:hover:not(:disabled) { color: #f85149; border-color: #f85149; }
+.btn-remove:hover:not(:disabled) { color: #f85149; border-color: #f85149; background: rgba(248,81,73,0.1); }
 .btn-remove:disabled { opacity: 0.3; cursor: not-allowed; }
 
 .mode-desc {
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 6px;
+  background: rgba(38,43,51,0.5);
+  border: 1px solid #21262d;
+}
+
+.desc-icon {
+  width: 18px;
+  height: 18px;
+  color: #58a6ff;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.mode-desc strong {
   font-size: 12px;
-  color: #484f58;
+  font-weight: 600;
+  color: #e1e4e8;
+  display: block;
+  margin-bottom: 2px;
+}
+
+.mode-desc p {
+  font-size: 12px;
+  color: #8b949e;
   line-height: 1.5;
-  padding: 8px 0;
-  border-top: 1px solid #21262d;
 }
 </style>

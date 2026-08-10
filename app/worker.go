@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"crypto/tls"
 	"io"
 	"net/http"
@@ -57,6 +58,16 @@ func NewWorker(reqConfig *RequestConfig, metrics *MetricsCollector, rateLimiter 
 // Run worker 主循环，持续发送请求直到 stop channel 被关闭或达到请求数限制
 // requestCh 用于固定请求数模式，从中接收请求序号；为 nil 表示不限制请求数
 func (w *Worker) Run(stop <-chan struct{}, requestCh <-chan struct{}) {
+	// 创建可取消的 context，用于中断进行中的 HTTP 请求
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	// 监听 stop channel，一旦关闭就取消 context
+	go func() {
+		<-stop
+		cancel()
+	}()
+
 	for {
 		// 速率控制（恒定 QPS 模式）
 		if w.rateLimiter != nil {
@@ -84,18 +95,18 @@ func (w *Worker) Run(stop <-chan struct{}, requestCh <-chan struct{}) {
 			}
 		}
 
-		w.doRequest()
+		w.doRequest(ctx)
 	}
 }
 
 // doRequest 执行单次 HTTP 请求并记录指标
-func (w *Worker) doRequest() {
+func (w *Worker) doRequest(ctx context.Context) {
 	var bodyReader io.Reader
 	if w.reqConfig.Body != "" {
 		bodyReader = strings.NewReader(w.reqConfig.Body)
 	}
 
-	req, err := http.NewRequest(w.reqConfig.Method, w.reqConfig.URL, bodyReader)
+	req, err := http.NewRequestWithContext(ctx, w.reqConfig.Method, w.reqConfig.URL, bodyReader)
 	if err != nil {
 		w.metrics.Record(0, 0, 0, false)
 		return
