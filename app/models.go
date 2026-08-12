@@ -7,7 +7,7 @@ const (
 	ModeFixedRequests StressMode = "fixed_requests" // 固定请求数
 	ModeFixedDuration StressMode = "fixed_duration" // 固定时长
 	ModeStepUp        StressMode = "step_up"        // 阶梯式加压
-	ModeConstantQPS   StressMode = "constant_qps"  // 恒定 QPS
+	ModeConstantQPS   StressMode = "constant_qps"   // 恒定 QPS
 )
 
 // Header 自定义请求头
@@ -18,13 +18,13 @@ type Header struct {
 
 // RequestConfig HTTP 请求配置
 type RequestConfig struct {
-	URL             string            `json:"url"`
-	Method          string            `json:"method"`           // GET, POST, PUT, DELETE, PATCH, HEAD
-	Headers         []Header          `json:"headers"`          // 自定义请求头
-	Body            string            `json:"body"`             // 请求体
-	Timeout         int               `json:"timeout"`          // 总超时（秒），默认 30
-	ConnectTimeout  int               `json:"connectTimeout"`   // 连接超时（秒），默认 10
-	InsecureSkipTLS bool              `json:"insecureSkipTLS"`  // 忽略 TLS 证书校验
+	URL             string   `json:"url"`
+	Method          string   `json:"method"`          // GET, POST, PUT, DELETE, PATCH, HEAD
+	Headers         []Header `json:"headers"`         // 自定义请求头
+	Body            string   `json:"body"`            // 请求体
+	Timeout         int      `json:"timeout"`         // 总超时（秒），默认 30
+	ConnectTimeout  int      `json:"connectTimeout"`  // 连接超时（秒），默认 10
+	InsecureSkipTLS bool     `json:"insecureSkipTLS"` // 忽略 TLS 证书校验
 }
 
 // StepStage 阶梯加压的阶段配置
@@ -35,12 +35,12 @@ type StepStage struct {
 
 // StressConfig 压测参数配置
 type StressConfig struct {
-	Mode         StressMode  `json:"mode"`
-	Concurrency  int         `json:"concurrency"`  // 并发数（固定请求数/固定时长模式）
-	TotalRequests int        `json:"totalRequests"` // 总请求数（固定请求数模式）
-	Duration     int         `json:"duration"`      // 持续时间（秒，固定时长/恒定 QPS 模式）
-	TargetQPS    int         `json:"targetQPS"`     // 目标 QPS（恒定 QPS 模式）
-	Stages       []StepStage `json:"stages"`        // 阶梯阶段列表（阶梯式加压模式）
+	Mode          StressMode  `json:"mode"`
+	Concurrency   int         `json:"concurrency"`   // 并发数（固定请求数/固定时长模式）
+	TotalRequests int         `json:"totalRequests"` // 总请求数（固定请求数模式）
+	Duration      int         `json:"duration"`      // 持续时间（秒，固定时长/恒定 QPS 模式）
+	TargetQPS     int         `json:"targetQPS"`     // 目标 QPS（恒定 QPS 模式）
+	Stages        []StepStage `json:"stages"`        // 阶梯阶段列表（阶梯式加压模式）
 }
 
 // LatencyDistribution 延迟分布
@@ -55,6 +55,26 @@ type StatusCodeCount struct {
 	Count      int64 `json:"count"`
 }
 
+// ErrorType 网络错误分类
+type ErrorType string
+
+const (
+	ErrorNone         ErrorType = ""              // 无错误
+	ErrorTimeout      ErrorType = "timeout"       // 超时
+	ErrorConnection   ErrorType = "connection"    // 连接拒绝/重置
+	ErrorDNS          ErrorType = "dns"           // DNS 解析失败
+	ErrorTLS          ErrorType = "tls"           // TLS 错误
+	ErrorCanceled     ErrorType = "canceled"      // Context 取消
+	ErrorRequestBuild ErrorType = "request_build" // 请求构建失败
+	ErrorUnknown      ErrorType = "unknown"       // 未知错误
+)
+
+// ErrorCount 错误类型统计
+type ErrorCount struct {
+	Type  ErrorType `json:"type"`
+	Count int64     `json:"count"`
+}
+
 // MetricsSnapshot 实时指标快照（推送给前端的数据）
 type MetricsSnapshot struct {
 	ElapsedSeconds float64 `json:"elapsedSeconds"` // 已运行时间（秒）
@@ -66,8 +86,8 @@ type MetricsSnapshot struct {
 	SuccessRate   float64 `json:"successRate"` // 0-100
 
 	// QPS
-	CurrentQPS  float64 `json:"currentQPS"`  // 瞬时 QPS
-	AverageQPS  float64 `json:"averageQPS"`  // 平均 QPS
+	CurrentQPS float64 `json:"currentQPS"` // 瞬时 QPS
+	AverageQPS float64 `json:"averageQPS"` // 平均 QPS
 
 	// 延迟（毫秒）
 	LatencyMin float64 `json:"latencyMin"`
@@ -83,6 +103,9 @@ type MetricsSnapshot struct {
 
 	// 状态码分布
 	StatusCodes []StatusCodeCount `json:"statusCodes"`
+
+	// 错误类型分布
+	Errors []ErrorCount `json:"errors"`
 
 	// 吞吐量
 	TotalBytes     int64   `json:"totalBytes"`

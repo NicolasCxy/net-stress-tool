@@ -3,7 +3,9 @@ package app
 import (
 	"context"
 	"crypto/tls"
+	"errors"
 	"io"
+	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -17,36 +19,8 @@ type Worker struct {
 	rateLimiter *RateLimiter // 可为 nil
 }
 
-// NewWorker 创建一个新的 Worker
-func NewWorker(reqConfig *RequestConfig, metrics *MetricsCollector, rateLimiter *RateLimiter) *Worker {
-	connectTimeout := time.Duration(reqConfig.ConnectTimeout) * time.Second
-	if connectTimeout <= 0 {
-		connectTimeout = 10 * time.Second
-	}
-
-	totalTimeout := time.Duration(reqConfig.Timeout) * time.Second
-	if totalTimeout <= 0 {
-		totalTimeout = 30 * time.Second
-	}
-
-	transport := &http.Transport{
-		TLSClientConfig: &tls.Config{
-			InsecureSkipVerify: reqConfig.InsecureSkipTLS,
-		},
-		MaxIdleConns:        1000,
-		MaxIdleConnsPerHost: 1000,
-		IdleConnTimeout:     90 * time.Second,
-		DisableKeepAlives:   false,
-	}
-
-	client := &http.Client{
-		Timeout:   totalTimeout,
-		Transport: transport,
-		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			return http.ErrUseLastResponse // 不跟随重定向
-		},
-	}
-
+// NewWorker 创建一个 Worker，client 由 Engine 统一创建并共享
+func NewWorker(reqConfig *RequestConfig, client *http.Client, metrics *MetricsCollector, rateLimiter *RateLimiter) *Worker {
 	return &Worker{
 		client:      client,
 		reqConfig:   reqConfig,
@@ -55,23 +29,13 @@ func NewWorker(reqConfig *RequestConfig, metrics *MetricsCollector, rateLimiter 
 	}
 }
 
-// Run worker 主循环，持续发送请求直到 stop channel 被关闭或达到请求数限制
+// Run worker 主循环，持续发送请求直到 ctx 被取消或 requestCh 耗尽
 // requestCh 用于固定请求数模式，从中接收请求序号；为 nil 表示不限制请求数
-func (w *Worker) Run(stop <-chan struct{}, requestCh <-chan struct{}) {
-	// 创建可取消的 context，用于中断进行中的 HTTP 请求
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	// 监听 stop channel，一旦关闭就取消 context
-	go func() {
-		<-stop
-		cancel()
-	}()
-
+func (w *Worker) Run(ctx context.Context, requestCh <-chan struct{}) {
 	for {
 		// 速率控制（恒定 QPS 模式）
 		if w.rateLimiter != nil {
-			if !w.rateLimiter.Wait(stop) {
+			if !w.rateLimiter.Wait(ctx) {
 				return
 			}
 		}
@@ -83,13 +47,13 @@ func (w *Worker) Run(stop <-chan struct{}, requestCh <-chan struct{}) {
 				if !ok {
 					return // channel 已关闭，所有请求已分发
 				}
-			case <-stop:
+			case <-ctx.Done():
 				return
 			}
 		} else {
 			// 其他模式：检查是否应停止
 			select {
-			case <-stop:
+			case <-ctx.Done():
 				return
 			default:
 			}
@@ -108,7 +72,7 @@ func (w *Worker) doRequest(ctx context.Context) {
 
 	req, err := http.NewRequestWithContext(ctx, w.reqConfig.Method, w.reqConfig.URL, bodyReader)
 	if err != nil {
-		w.metrics.Record(0, 0, 0, false)
+		w.metrics.Record(0, 0, 0, false, ErrorRequestBuild)
 		return
 	}
 
@@ -125,7 +89,7 @@ func (w *Worker) doRequest(ctx context.Context) {
 	latencyMs := float64(elapsed.Nanoseconds()) / 1e6
 
 	if err != nil {
-		w.metrics.Record(latencyMs, 0, 0, false)
+		w.metrics.Record(latencyMs, 0, 0, false, classifyError(err))
 		return
 	}
 
@@ -139,5 +103,44 @@ func (w *Worker) doRequest(ctx context.Context) {
 	}
 
 	success := resp.StatusCode >= 200 && resp.StatusCode < 400
-	w.metrics.Record(latencyMs, resp.StatusCode, totalBytes, success)
+	w.metrics.Record(latencyMs, resp.StatusCode, totalBytes, success, ErrorNone)
+}
+
+// classifyError 将网络错误分类为 ErrorType
+func classifyError(err error) ErrorType {
+	if err == nil {
+		return ErrorNone
+	}
+	// context 取消（用户停止压测或超时）
+	if errors.Is(err, context.Canceled) {
+		return ErrorCanceled
+	}
+	// DNS 解析错误
+	var dnsErr *net.DNSError
+	if errors.As(err, &dnsErr) {
+		return ErrorDNS
+	}
+	// TLS 错误
+	var tlsErr *tls.CertificateVerificationError
+	if errors.As(err, &tlsErr) {
+		return ErrorTLS
+	}
+	// 检查错误字符串中是否包含 TLS 相关关键字
+	if strings.Contains(err.Error(), "tls") || strings.Contains(err.Error(), "TLS") {
+		return ErrorTLS
+	}
+	// 连接错误（拒绝、重置等）
+	var netErr net.Error
+	if errors.As(err, &netErr) {
+		if netErr.Timeout() {
+			return ErrorTimeout
+		}
+		return ErrorConnection
+	}
+	// 连接错误（通过 OpError 检查）
+	var opErr *net.OpError
+	if errors.As(err, &opErr) {
+		return ErrorConnection
+	}
+	return ErrorUnknown
 }

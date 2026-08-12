@@ -100,10 +100,11 @@
           />
         </div>
         <div class="chart-panel">
-          <h3>状态码分布</h3>
+          <h3>状态码 / 错误分布</h3>
           <LiveChart
             type="pie"
             :data="metrics.statusCodes || []"
+            :error-data="metrics.errors || []"
           />
         </div>
       </div>

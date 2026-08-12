@@ -100,14 +100,23 @@
             <span>状态码分布</span>
           </div>
           <div class="card-rows">
-            <div class="row" v-for="sc in result.statusCodes" :key="sc.statusCode">
+            <div class="row" v-for="sc in result.statusCodes" :key="'sc-' + sc.statusCode">
               <span class="row-label">
                 <span class="status-dot" :class="'code-dot-' + getStatusCodeGroup(sc.statusCode)"></span>
                 {{ sc.statusCode === 0 ? '超时/网络错误' : sc.statusCode }}
               </span>
               <span class="row-value">{{ sc.count }}</span>
             </div>
-            <div class="row" v-if="!result.statusCodes?.length">
+            <template v-if="result.errors?.length">
+              <div class="row" v-for="err in result.errors" :key="'err-' + err.type">
+                <span class="row-label">
+                  <span class="status-dot" :class="'code-dot-' + err.type"></span>
+                  {{ errorTypeLabels[err.type] || err.type }}
+                </span>
+                <span class="row-value">{{ err.count }}</span>
+              </div>
+            </template>
+            <div class="row" v-if="!result.statusCodes?.length && !result.errors?.length">
               <span class="row-label text-muted">无数据</span>
               <span class="row-value"></span>
             </div>
@@ -191,6 +200,16 @@ function getStatusCodeGroup(code) {
   if (code >= 300 && code < 400) return '3xx'
   if (code >= 400 && code < 500) return '4xx'
   return '5xx'
+}
+
+const errorTypeLabels = {
+  timeout: '超时',
+  connection: '连接错误',
+  dns: 'DNS 错误',
+  tls: 'TLS 错误',
+  canceled: '已取消',
+  request_build: '请求构建失败',
+  unknown: '未知错误',
 }
 
 async function exportJSON() {
@@ -355,7 +374,13 @@ async function exportCSV() {
 .code-dot-3xx { background: #58a6ff; }
 .code-dot-4xx { background: #d29922; }
 .code-dot-5xx { background: #f85149; }
-.code-dot-timeout { background: #f85149; }
+.code-dot-timeout { background: #ff7b72; }
+.code-dot-connection { background: #d2a8ff; }
+.code-dot-dns { background: #f0883e; }
+.code-dot-tls { background: #db6d28; }
+.code-dot-canceled { background: #768390; }
+.code-dot-request_build { background: #6cb6ff; }
+.code-dot-unknown { background: #8b949e; }
 
 /* 颜色类 */
 .text-success { color: #3fb950; }

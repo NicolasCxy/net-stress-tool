@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"sync"
 	"time"
 )
@@ -31,8 +32,8 @@ func NewRateLimiter(qps int) *RateLimiter {
 }
 
 // Wait 等待获取一个令牌，返回是否成功
-// 如果 stop channel 被关闭则返回 false
-func (rl *RateLimiter) Wait(stop <-chan struct{}) bool {
+// 如果 ctx 被取消则返回 false
+func (rl *RateLimiter) Wait(ctx context.Context) bool {
 	for {
 		rl.mu.Lock()
 		rl.refill()
@@ -46,7 +47,7 @@ func (rl *RateLimiter) Wait(stop <-chan struct{}) bool {
 		rl.mu.Unlock()
 
 		select {
-		case <-stop:
+		case <-ctx.Done():
 			return false
 		case <-time.After(waitDuration):
 			// 重试

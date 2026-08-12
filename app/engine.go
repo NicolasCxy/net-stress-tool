@@ -1,6 +1,9 @@
 package app
 
 import (
+	"context"
+	"crypto/tls"
+	"net/http"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -11,11 +14,13 @@ type Engine struct {
 	reqConfig *RequestConfig
 	stressCfg *StressConfig
 	metrics   *MetricsCollector
+	client    *http.Client // 所有 Worker 共享的 HTTP 客户端
 
-	stopCh    chan struct{}
-	doneCh    chan struct{}
-	status    atomic.Value // TaskStatus
-	result    *StressResult
+	ctx    context.Context
+	cancel context.CancelFunc
+	doneCh chan struct{}
+	status atomic.Value // TaskStatus
+	result *StressResult
 
 	// 活跃 worker 计数
 	activeWorkers atomic.Int32
@@ -34,7 +39,6 @@ func NewEngine(reqConfig *RequestConfig, stressCfg *StressConfig) *Engine {
 		reqConfig: reqConfig,
 		stressCfg: stressCfg,
 		metrics:   NewMetricsCollector(),
-		stopCh:    make(chan struct{}),
 		doneCh:    make(chan struct{}),
 	}
 	e.status.Store(StatusIdle)
@@ -53,11 +57,12 @@ func (e *Engine) Start() {
 	}
 
 	e.metrics = NewMetricsCollector()
-	e.stopCh = make(chan struct{})
+	e.ctx, e.cancel = context.WithCancel(context.Background())
 	e.doneCh = make(chan struct{})
 	e.currentStage.Store(0)
 	e.activeWorkers.Store(0)
 	e.result = nil
+	e.client = e.buildClient()
 
 	if len(e.stressCfg.Stages) > 0 {
 		e.totalStages = len(e.stressCfg.Stages)
@@ -79,6 +84,12 @@ func (e *Engine) Start() {
 			e.runConstantQPS()
 		}
 
+		// 刷出最后一个未满窗口的数据
+		e.metrics.FlushWindow()
+
+		// 测试结束，取消 context 以确保 tickLoop 退出
+		e.cancel()
+
 		// 压测完成
 		snapshot := e.metrics.Snapshot(int(e.activeWorkers.Load()), int(e.currentStage.Load()), e.totalStages)
 		e.result = &StressResult{
@@ -95,13 +106,15 @@ func (e *Engine) Start() {
 	go e.tickLoop()
 }
 
-// Stop 停止压测
+// Stop 停止压测，可安全重复调用
 func (e *Engine) Stop() {
 	if e.status.Load().(TaskStatus) != StatusRunning {
 		return
 	}
 	e.status.Store(StatusStopped)
-	e.closeStopCh()
+	if e.cancel != nil {
+		e.cancel()
+	}
 	<-e.doneCh // 等待所有 worker 退出
 }
 
@@ -132,7 +145,7 @@ func (e *Engine) tickLoop() {
 
 	for {
 		select {
-		case <-e.doneCh:
+		case <-e.ctx.Done():
 			return
 		case <-ticker.C:
 			// 刷新时间线窗口
@@ -163,18 +176,17 @@ func (e *Engine) runFixedRequests() {
 		go func() {
 			defer wg.Done()
 			defer e.activeWorkers.Add(-1)
-			w := NewWorker(e.reqConfig, e.metrics, nil)
-			w.Run(e.stopCh, requestCh)
+			w := NewWorker(e.reqConfig, e.client, e.metrics, nil)
+			w.Run(e.ctx, requestCh)
 		}()
 	}
 
 	// 分发请求
-	stopped := false
-	for i := 0; i < total && !stopped; i++ {
+	for i := 0; i < total; i++ {
 		select {
 		case requestCh <- struct{}{}:
-		case <-e.stopCh:
-			stopped = true
+		case <-e.ctx.Done():
+			break
 		}
 	}
 	close(requestCh)
@@ -189,17 +201,8 @@ func (e *Engine) runFixedDuration() {
 		concurrency = 1
 	}
 
-	// 设置时间到期的 stop
-	timer := time.NewTimer(time.Duration(e.stressCfg.Duration) * time.Second)
-	defer timer.Stop()
-
-	go func() {
-		select {
-		case <-timer.C:
-			e.closeStopCh()
-		case <-e.doneCh:
-		}
-	}()
+	ctx, cancel := context.WithTimeout(e.ctx, time.Duration(e.stressCfg.Duration)*time.Second)
+	defer cancel()
 
 	var wg sync.WaitGroup
 	for i := 0; i < concurrency; i++ {
@@ -208,8 +211,8 @@ func (e *Engine) runFixedDuration() {
 		go func() {
 			defer wg.Done()
 			defer e.activeWorkers.Add(-1)
-			w := NewWorker(e.reqConfig, e.metrics, nil)
-			w.Run(e.stopCh, nil)
+			w := NewWorker(e.reqConfig, e.client, e.metrics, nil)
+			w.Run(ctx, nil)
 		}()
 	}
 
@@ -225,16 +228,12 @@ func (e *Engine) runStepUp() {
 
 	e.totalStages = len(stages)
 
-	var prevWorkers sync.WaitGroup
-
 	for stageIdx, stage := range stages {
 		e.currentStage.Store(int32(stageIdx))
 
 		// 检查是否已被停止
-		select {
-		case <-e.stopCh:
+		if e.ctx.Err() != nil {
 			return
-		default:
 		}
 
 		concurrency := stage.Concurrency
@@ -242,39 +241,22 @@ func (e *Engine) runStepUp() {
 			concurrency = 1
 		}
 
-		// 等待上一阶段 worker 退出
-		prevWorkers.Wait()
+		stageCtx, stageCancel := context.WithTimeout(e.ctx, time.Duration(stage.Duration)*time.Second)
 
-		var stageDone sync.WaitGroup
-		stageStop := make(chan struct{})
-
-		// 阶段定时器
-		stageTimer := time.NewTimer(time.Duration(stage.Duration) * time.Second)
-
-		go func() {
-			select {
-			case <-stageTimer.C:
-				close(stageStop)
-			case <-e.stopCh:
-				close(stageStop)
-			}
-		}()
-
+		var wg sync.WaitGroup
 		for i := 0; i < concurrency; i++ {
-			stageDone.Add(1)
+			wg.Add(1)
 			e.activeWorkers.Add(1)
 			go func() {
-				defer stageDone.Done()
+				defer wg.Done()
 				defer e.activeWorkers.Add(-1)
-				w := NewWorker(e.reqConfig, e.metrics, nil)
-				w.Run(stageStop, nil)
+				w := NewWorker(e.reqConfig, e.client, e.metrics, nil)
+				w.Run(stageCtx, nil)
 			}()
 		}
 
-		stageDone.Wait()
-		stageTimer.Stop()
-
-		prevWorkers = stageDone
+		wg.Wait()
+		stageCancel()
 	}
 }
 
@@ -296,17 +278,8 @@ func (e *Engine) runConstantQPS() {
 		concurrency = 10
 	}
 
-	// 设置时间到期的 stop
-	timer := time.NewTimer(time.Duration(e.stressCfg.Duration) * time.Second)
-	defer timer.Stop()
-
-	go func() {
-		select {
-		case <-timer.C:
-			e.closeStopCh()
-		case <-e.doneCh:
-		}
-	}()
+	ctx, cancel := context.WithTimeout(e.ctx, time.Duration(e.stressCfg.Duration)*time.Second)
+	defer cancel()
 
 	var wg sync.WaitGroup
 	for i := 0; i < concurrency; i++ {
@@ -315,20 +288,61 @@ func (e *Engine) runConstantQPS() {
 		go func() {
 			defer wg.Done()
 			defer e.activeWorkers.Add(-1)
-			w := NewWorker(e.reqConfig, e.metrics, limiter)
-			w.Run(e.stopCh, nil)
+			w := NewWorker(e.reqConfig, e.client, e.metrics, limiter)
+			w.Run(ctx, nil)
 		}()
 	}
 
 	wg.Wait()
 }
 
-// closeStopCh 安全关闭 stopCh（防止重复关闭 panic）
-func (e *Engine) closeStopCh() {
-	select {
-	case <-e.stopCh:
-		// 已关闭
-	default:
-		close(e.stopCh)
+// maxConcurrency 计算所有模式/阶段中的最大并发数
+func (e *Engine) maxConcurrency() int {
+	max := e.stressCfg.Concurrency
+	for _, s := range e.stressCfg.Stages {
+		if s.Concurrency > max {
+			max = s.Concurrency
+		}
+	}
+	// 恒定 QPS 模式的 worker 数
+	if e.stressCfg.Mode == ModeConstantQPS {
+		qpsWorkers := e.stressCfg.TargetQPS
+		if qpsWorkers > 500 {
+			qpsWorkers = 500
+		}
+		if qpsWorkers > max {
+			max = qpsWorkers
+		}
+	}
+	if max < 1 {
+		max = 1
+	}
+	return max
+}
+
+// buildClient 创建共享的 HTTP Client 和 Transport
+func (e *Engine) buildClient() *http.Client {
+	concurrency := e.maxConcurrency()
+
+	totalTimeout := time.Duration(e.reqConfig.Timeout) * time.Second
+	if totalTimeout <= 0 {
+		totalTimeout = 30 * time.Second
+	}
+
+	transport := &http.Transport{
+		TLSClientConfig: &tls.Config{
+			InsecureSkipVerify: e.reqConfig.InsecureSkipTLS,
+		},
+		MaxIdleConns:        concurrency,
+		MaxIdleConnsPerHost: concurrency,
+		IdleConnTimeout:     90 * time.Second,
+	}
+
+	return &http.Client{
+		Timeout:   totalTimeout,
+		Transport: transport,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
 	}
 }

@@ -6,6 +6,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"net_stress_tool/app/histogram"
 )
 
 // safeFloat 将 NaN / Inf 转为 0，确保 JSON 可序列化
@@ -28,26 +30,26 @@ type MetricsCollector struct {
 	failCount     atomic.Int64
 	totalBytes    atomic.Int64
 
-	// 延迟数据（需要锁保护）
-	mu        sync.Mutex
-	latencies []float64 // 所有请求的延迟（毫秒）
-
-	// 延迟分布桶
-	histogramBuckets []atomic.Int64
+	// 延迟统计（固定内存直方图）
+	latencyHist *histogram.Latency
 
 	// 状态码统计
 	statusMu  sync.Mutex
 	statusMap map[int]int64
 
+	// 错误类型统计
+	errorMu  sync.Mutex
+	errorMap map[ErrorType]int64
+
 	// 时间线数据
 	timelineMu sync.Mutex
 	timeline   []TimelinePoint
 
-	// 窗口统计（用于计算瞬时 QPS）
-	windowMu       sync.Mutex
-	windowRequests int64
-	windowBytes    int64
-	windowStart    time.Time
+	// 窗口统计（用于计算瞬时 QPS 和窗口平均延迟）
+	windowMu         sync.Mutex
+	windowRequests   int64
+	windowLatencySum float64
+	windowStart      time.Time
 
 	// 启动时间
 	startTime time.Time
@@ -56,18 +58,18 @@ type MetricsCollector struct {
 // NewMetricsCollector 创建新的指标收集器
 func NewMetricsCollector() *MetricsCollector {
 	mc := &MetricsCollector{
-		histogramBuckets: make([]atomic.Int64, len(latencyBucketLabels)),
-		statusMap:        make(map[int]int64),
-		latencies:        make([]float64, 0, 10000),
-		timeline:         make([]TimelinePoint, 0),
-		startTime:        time.Now(),
-		windowStart:      time.Now(),
+		latencyHist: histogram.New(),
+		statusMap:   make(map[int]int64),
+		errorMap:    make(map[ErrorType]int64),
+		timeline:    make([]TimelinePoint, 0),
+		startTime:   time.Now(),
+		windowStart: time.Now(),
 	}
 	return mc
 }
 
 // Record 记录一次请求的结果
-func (mc *MetricsCollector) Record(latencyMs float64, statusCode int, bytes int64, success bool) {
+func (mc *MetricsCollector) Record(latencyMs float64, statusCode int, bytes int64, success bool, errType ErrorType) {
 	mc.totalRequests.Add(1)
 	mc.totalBytes.Add(bytes)
 
@@ -77,36 +79,26 @@ func (mc *MetricsCollector) Record(latencyMs float64, statusCode int, bytes int6
 		mc.failCount.Add(1)
 	}
 
-	// 记录延迟
-	mc.mu.Lock()
-	mc.latencies = append(mc.latencies, latencyMs)
-	mc.mu.Unlock()
-
-	// 更新延迟分布桶
-	mc.addToBucket(latencyMs)
+	// 记录延迟到直方图
+	mc.latencyHist.Record(latencyMs)
 
 	// 更新状态码
 	mc.statusMu.Lock()
 	mc.statusMap[statusCode]++
 	mc.statusMu.Unlock()
 
+	// 更新错误类型
+	if errType != ErrorNone {
+		mc.errorMu.Lock()
+		mc.errorMap[errType]++
+		mc.errorMu.Unlock()
+	}
+
 	// 更新窗口统计
 	mc.windowMu.Lock()
 	mc.windowRequests++
-	mc.windowBytes += bytes
+	mc.windowLatencySum += latencyMs
 	mc.windowMu.Unlock()
-}
-
-// addToBucket 将延迟值加入对应的桶
-func (mc *MetricsCollector) addToBucket(latencyMs float64) {
-	for i, bound := range latencyBucketBounds {
-		if latencyMs < bound {
-			mc.histogramBuckets[i].Add(1)
-			return
-		}
-	}
-	// 超过最大边界，放入最后一个桶
-	mc.histogramBuckets[len(mc.histogramBuckets)-1].Add(1)
 }
 
 // Snapshot 获取当前指标快照
@@ -136,35 +128,39 @@ func (mc *MetricsCollector) Snapshot(activeWorkers int, currentStage, totalStage
 		avgQPS = float64(total) / elapsed
 	}
 
-	// 计算延迟百分位
-	mc.mu.Lock()
-	sortedLatencies := make([]float64, len(mc.latencies))
-	copy(sortedLatencies, mc.latencies)
-	mc.mu.Unlock()
+	// 延迟百分位（从直方图计算，O(B)）
+	latMin := mc.latencyHist.Min()
+	latMax := mc.latencyHist.Max()
+	latAvg := mc.latencyHist.Mean()
+	p50 := mc.latencyHist.Percentile(50)
+	p90 := mc.latencyHist.Percentile(90)
+	p95 := mc.latencyHist.Percentile(95)
+	p99 := mc.latencyHist.Percentile(99)
 
-	sort.Float64s(sortedLatencies)
-
-	var latMin, latMax, latAvg, p50, p90, p95, p99 float64
-	if len(sortedLatencies) > 0 {
-		latMin = sortedLatencies[0]
-		latMax = sortedLatencies[len(sortedLatencies)-1]
-		sum := 0.0
-		for _, v := range sortedLatencies {
-			sum += v
-		}
-		latAvg = sum / float64(len(sortedLatencies))
-		p50 = percentile(sortedLatencies, 50)
-		p90 = percentile(sortedLatencies, 90)
-		p95 = percentile(sortedLatencies, 95)
-		p99 = percentile(sortedLatencies, 99)
-	}
-
-	// 延迟分布
+	// 延迟分布（从直方图桶计数聚合到显示桶）
+	counts := mc.latencyHist.Counts()
 	histogram := make([]LatencyDistribution, len(latencyBucketLabels))
 	for i, label := range latencyBucketLabels {
+		var count int64
+		if i < len(latencyBucketBounds) {
+			// 有上界的桶：累加 [lower, upper) 范围内的计数
+			lower := 0
+			if i > 0 {
+				lower = int(latencyBucketBounds[i-1])
+			}
+			upper := int(latencyBucketBounds[i])
+			for j := lower; j < upper && j < len(counts); j++ {
+				count += counts[j]
+			}
+		} else {
+			// 最后一个桶（>1s）：累加 [1000, max) 范围内的计数
+			for j := int(latencyBucketBounds[len(latencyBucketBounds)-1]); j < len(counts); j++ {
+				count += counts[j]
+			}
+		}
 		histogram[i] = LatencyDistribution{
 			Bucket: label,
-			Count:  mc.histogramBuckets[i].Load(),
+			Count:  count,
 		}
 	}
 
@@ -180,6 +176,17 @@ func (mc *MetricsCollector) Snapshot(activeWorkers int, currentStage, totalStage
 	mc.statusMu.Unlock()
 	sort.Slice(statusCodes, func(i, j int) bool {
 		return statusCodes[i].StatusCode < statusCodes[j].StatusCode
+	})
+
+	// 错误类型分布
+	mc.errorMu.Lock()
+	errors := make([]ErrorCount, 0, len(mc.errorMap))
+	for typ, count := range mc.errorMap {
+		errors = append(errors, ErrorCount{Type: typ, Count: count})
+	}
+	mc.errorMu.Unlock()
+	sort.Slice(errors, func(i, j int) bool {
+		return errors[i].Type < errors[j].Type
 	})
 
 	var bytesPerSecond float64
@@ -204,6 +211,7 @@ func (mc *MetricsCollector) Snapshot(activeWorkers int, currentStage, totalStage
 		LatencyP99:       p99,
 		LatencyHistogram: histogram,
 		StatusCodes:      statusCodes,
+		Errors:           errors,
 		TotalBytes:       bytes,
 		BytesPerSecond:   safeFloat(bytesPerSecond),
 		CurrentStage:     currentStage,
@@ -217,8 +225,9 @@ func (mc *MetricsCollector) FlushWindow() TimelinePoint {
 	mc.windowMu.Lock()
 	elapsed := time.Since(mc.windowStart).Seconds()
 	reqs := mc.windowRequests
+	latencySum := mc.windowLatencySum
 	mc.windowRequests = 0
-	mc.windowBytes = 0
+	mc.windowLatencySum = 0
 	mc.windowStart = time.Now()
 	mc.windowMu.Unlock()
 
@@ -227,19 +236,9 @@ func (mc *MetricsCollector) FlushWindow() TimelinePoint {
 		qps = safeFloat(float64(reqs) / elapsed)
 	}
 
-	// 计算该窗口内的平均延迟
-	mc.mu.Lock()
-	recentLatencies := make([]float64, len(mc.latencies))
-	copy(recentLatencies, mc.latencies)
-	mc.mu.Unlock()
-
 	var avgLatency float64
-	if len(recentLatencies) > 0 {
-		sum := 0.0
-		for _, v := range recentLatencies {
-			sum += v
-		}
-		avgLatency = sum / float64(len(recentLatencies))
+	if reqs > 0 {
+		avgLatency = safeFloat(latencySum / float64(reqs))
 	}
 
 	point := TimelinePoint{
@@ -262,19 +261,4 @@ func (mc *MetricsCollector) GetTimeline() []TimelinePoint {
 	result := make([]TimelinePoint, len(mc.timeline))
 	copy(result, mc.timeline)
 	return result
-}
-
-// percentile 计算百分位数（数据必须已排序）
-func percentile(sorted []float64, p float64) float64 {
-	if len(sorted) == 0 {
-		return 0
-	}
-	idx := p / 100.0 * float64(len(sorted)-1)
-	lower := int(idx)
-	upper := lower + 1
-	if upper >= len(sorted) {
-		return sorted[len(sorted)-1]
-	}
-	weight := idx - float64(lower)
-	return sorted[lower]*(1-weight) + sorted[upper]*weight
 }

@@ -179,6 +179,7 @@ function handleStart(config) {
     .then(() => {
       status.value = 'running'
       currentTab.value = 'live'
+      metrics.value = null
       timeline.value = []
       result.value = null
       startMetricsPolling()
@@ -204,10 +205,6 @@ function startMetricsPolling() {
   stopMetricsPolling()
   metricsTimer = setInterval(async () => {
     try {
-      if (GetCurrentMetrics) {
-        const m = await GetCurrentMetrics()
-        if (m) metrics.value = m
-      }
       if (GetTimeline) {
         const tl = await GetTimeline()
         if (tl) timeline.value = tl

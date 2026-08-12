@@ -48,6 +48,11 @@ func (a *App) StartStressTest(reqConfig RequestConfig, stressCfg StressConfig) e
 	a.lastReqCfg = &reqCfgCopy
 	a.lastStrCfg = &strCfgCopy
 
+	// 清理上一轮 engine（确保旧 tickLoop 退出）
+	if a.engine != nil {
+		a.engine.cancel()
+	}
+
 	a.engine = NewEngine(&reqConfig, &stressCfg)
 
 	// 设置实时数据推送回调

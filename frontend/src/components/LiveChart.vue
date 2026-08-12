@@ -14,6 +14,7 @@ const props = defineProps({
   color: { type: String, default: '#58a6ff' },
   yLabel: { type: String, default: '' },
   unit: { type: String, default: '' },
+  errorData: { type: Array, default: () => [] }, // 错误类型数据（仅 pie 模式）
 })
 
 const chartRef = ref(null)
@@ -24,6 +25,26 @@ const statusColors = {
   '3': '#58a6ff',
   '4': '#d29922',
   '5': '#f85149',
+}
+
+const errorTypeColors = {
+  timeout: '#ff7b72',
+  connection: '#d2a8ff',
+  dns: '#f0883e',
+  tls: '#db6d28',
+  canceled: '#768390',
+  request_build: '#6cb6ff',
+  unknown: '#8b949e',
+}
+
+const errorTypeLabels = {
+  timeout: '超时',
+  connection: '连接错误',
+  dns: 'DNS 错误',
+  tls: 'TLS 错误',
+  canceled: '已取消',
+  request_build: '请求构建失败',
+  unknown: '未知错误',
 }
 
 const option = computed(() => {
@@ -132,13 +153,43 @@ function buildBarOption() {
 }
 
 function buildPieOption() {
-  const pieData = props.data.map(d => ({
-    name: d.statusCode === 0 ? '超时/网络错误' : String(d.statusCode),
-    value: d.count,
-    itemStyle: {
-      color: d.statusCode === 0 ? '#f85149' : (statusColors[String(d.statusCode)[0]] || '#8b949e'),
-    },
-  }))
+  // 合并状态码 + 错误类型数据
+  const pieData = []
+
+  // 状态码（排除 statusCode=0，由 errors 提供更精确的分类）
+  props.data.forEach(d => {
+    if (d.statusCode !== 0 && d.count > 0) {
+      pieData.push({
+        name: String(d.statusCode),
+        value: d.count,
+        itemStyle: { color: statusColors[String(d.statusCode)[0]] || '#8b949e' },
+      })
+    }
+  })
+
+  // 错误类型细分
+  if (props.errorData && props.errorData.length > 0) {
+    props.errorData.forEach(d => {
+      if (d.count > 0) {
+        pieData.push({
+          name: errorTypeLabels[d.type] || d.type,
+          value: d.count,
+          itemStyle: { color: errorTypeColors[d.type] || '#8b949e' },
+        })
+      }
+    })
+  } else {
+    // 没有错误类型细分时，保留 statusCode=0 作为兜底
+    props.data.forEach(d => {
+      if (d.statusCode === 0 && d.count > 0) {
+        pieData.push({
+          name: '超时/网络错误',
+          value: d.count,
+          itemStyle: { color: '#f85149' },
+        })
+      }
+    })
+  }
 
   return {
     series: [{
@@ -172,7 +223,7 @@ onMounted(() => {
 
 watch(option, (newOpt) => {
   if (chart) {
-    chart.setOption(newOpt, { notMerge: false })
+    chart.setOption(newOpt, { notMerge: true })
   }
 }, { deep: true })
 
